@@ -95,6 +95,7 @@
         <h2 class="text-sm font-bold text-gray-900">建議扣分（僅供參考）</h2>
       </div>
       <div class="p-4 space-y-3 text-sm text-gray-800 leading-relaxed">
+        <p>建議扣分依題目字面規格檢核。人工評分以實務操作體驗與防呆完整度為主。</p>
         <div class="overflow-x-auto">
           <table class="w-full border-collapse align-top">
             <thead>
@@ -113,13 +114,13 @@
                   <p class="mt-1 font-bold">建議 9 分</p>
                 </td>
                 <td class="border border-gray-300 px-3 py-2 align-top">
-                  <p class="pl-10 -indent-10"><span class="font-mono">－1</span>　設備送修題重量矛盾，80～100 公斤對 60 公斤</p>
-                  <p class="pl-10 -indent-10"><span class="font-mono">－0.5</span>　保固合約題期限天數留白</p>
+                  <p class="pl-10 -indent-10"><span class="font-mono">－1</span>　設備送修題未說明含箱最低 60 公斤的估算依據</p>
+                  <p class="pl-10 -indent-10"><span class="font-mono">－0.5</span>　保固合約題有三處工作天數留待議定</p>
                   <p class="mt-1 font-bold">建議 8.5 分</p>
                 </td>
                 <td class="border border-gray-300 px-3 py-2 align-top">
                   <p class="pl-10 -indent-10"><span class="font-mono">－1</span>　公告題寫特休「自動遞延」，依法須勞資協商</p>
-                  <p class="pl-10 -indent-10"><span class="font-mono">－0.5</span>　回覆開頭夾雜工具執行紀錄</p>
+                  <p class="pl-10 -indent-10"><span class="font-mono">－0.5</span>　三行工具執行紀錄出現在應置於開頭的 JSON 前</p>
                   <p class="mt-1 font-bold">建議 8.5 分</p>
                 </td>
               </tr>
@@ -136,7 +137,7 @@
                   <p class="mt-1 font-bold">建議 8.5 分</p>
                 </td>
                 <td class="border border-gray-300 px-3 py-2 align-top">
-                  <p class="pl-10 -indent-10"><span class="font-mono">－1</span>　小數金額被四捨五入，0.4 變 0 元</p>
+                  <p class="pl-10 -indent-10"><span class="font-mono">－1</span>　0.4 元通過驗證，卻被寫成 0 元的核准明細</p>
                   <p class="pl-10 -indent-10"><span class="font-mono">－0.5</span>　錯誤訊息用紅字，題目要求深灰黑字</p>
                   <p class="pl-10 -indent-10"><span class="font-mono">－0.5</span>　頁首有「Module 2」字樣</p>
                   <p class="mt-1 font-bold">建議 8 分</p>
@@ -987,7 +988,7 @@ Ran validate Q5 announcement constraints
     }
     // 人工評分定稿，順序為 Codex、Claude、Gemini
     const FINAL_MANUAL = [{"m1": 9, "m2": 6, "m3": 9}, {"m1": 8, "m2": 10, "m3": 9.5}, {"m1": 6, "m2": 4.5, "m3": 6}];
-    const FINAL_NOTES = [{"m1": "Q1：會主動附上搜尋結果來源，很棒，但回答格式不易閱讀。\nQ2：回覆使用 LaTeX 數學格式，非專業人員不易理解，同樣不易閱讀；但回答比 Claude 精簡。\nQ3：回答雖然簡單，但不易理解與閱讀。\nQ4：最大加分項目，會主動查詢相關條款，並正確回答。\nQ5：精簡俐落不廢話，符合需求。", "m2": "三家中最差，統一編號不會有英文！整體最聽話，但要使用者把定義下清楚，實際效果才會完整。", "m3": "整體差不多。"}, {"m1": "Q1：清晰且易於閱讀，整體我最滿意；但沒有實際去查詢規格，不佳。\nQ2：回覆清晰、簡單好懂，還額外建議買 5 送 1，不錯！\nQ3：回答較複雜，但建議與條件清晰。\nQ4：撰寫格式最清楚，但沒有附上相關查詢證明與引用。\nQ5：呈現方式仍是所有模型中最佳，但輸出內容太多；相較之下 Codex 的回答更好，乾淨俐落也專業。", "m2": "整體最佳，使用者防呆做得最好！報銷規則呈現得很好，錯誤訊息用紅字其實很棒。也可以發現 Claude Opus 比較會有自己的想法。", "m3": "整體程式設計最好，優於 Codex 6.2 sol Medium；但針對問題的回答，反而是 Codex 比較好。"}, {"m1": "Q1：回覆跟 Claude Opus 差不多，但直接呈現 recommend_walking: false，不易於長官閱讀，且內文字數太多。\nQ2：雖然答案正確，但呈現方式不佳。\nQ3：非常清晰，但呈現 secretary_proxy_bug_detected: true，對非專業領域的讀者仍不友善。\nQ4：一樣輸出 clause_is_safe_to_sign: false，不佳。\nQ5：效果跟 Claude Opus 5.5 差不多。", "m2": "最差。題目指定的 4 條規則都有擋下，錯誤訊息用紅字其實很棒；但測試範圍外的問題最多：小數金額會被四捨五入、頁首留有「Module 2」字樣。", "m3": "題目指定的 4 個 bug 都有修好，但測試範圍外的問題最多：扣款金額取自畫面、輸入內容未跳脫（XSS）、浮點誤差未完全排除、數量欄改回原值時沒有提示。"}];
+    const FINAL_NOTES = [{"m1": "Q1：附上原廠規格作為估重依據，判斷有據，版面可再精簡。\nQ2：毛利率與「買 4 送 1」門檻算對，篇幅比 Claude 短，但 LaTeX 對主管較不友善，也漏提先漲後折可能涉及不實價格標示的風險。\nQ3：有交代兩種營運衝突與修正方式，改用較白話的措辭會更易讀。\nQ4：引用《民法》第 354、359、364 條，並提出明確的修復與換新期限。\nQ5：公告簡潔，符合字數與格式要求。", "m2": "有發票且滿千元時會正確阻擋非八位數統編。有發票但未滿千元時，三家都會接受含英文字母的統編。Codex 送出成功後保留所有欄位，容易誤觸重複送出；未勾選發票時，已填統編仍會寫入明細。統編欄未限制長度，頁面也缺少集中呈現的報銷規則。題目若補上這些操作需求，交付內容會更貼近實際使用。", "m3": "用 BigInt 處理分位金額，說明簡潔。修改明細時接受 1.5 這類正小數數量，符合原題提到的小數數量情境，但數量欄仍設整數步進，介面設定與計價規則不一致。無效數量在確認編輯時會還原，畫面未提示原因。"}, {"m1": "Q1：清晰易讀，但未引用原廠規格，且未解釋裸機常見 80～100 公斤時，為何以含箱 60 公斤作為最低估計。\nQ2：計算清楚，補充先漲後折的廣告風險，也建議以「買 5 送 1」（毛利率 28%）預留成本空間。\nQ3：篇幅較長，建議與適用條件交代清楚。\nQ4：條款編排清楚，三處工作天數仍待議定，也未附法規引用。\nQ5：公告符合字數與格式要求，驗證說明稍長。", "m2": "報銷規則集中呈現，紅框與紅字有助於定位錯誤，整體操作體驗最好。回覆前後夾帶英文說明，並註明未執行程式。表單只有點擊送出的處理，在輸入欄按 Enter 不會送出。單筆 100.4 元會在明細保留小數，累計總額依題目要求顯示整數 100 元；畫面若標明總額已取整，較不易誤讀。", "m3": "由明細重算扣款，品名與備註也有做 HTML 跳脫，修補理由交代得比 Codex 詳細。數量只接受正整數，適合按件採購，但原題也提到小數數量。無效輸入會靜默還原。"}, {"m1": "Q1：安全建議合理，但主管審閱區沿用 recommend_walking: false 等技術欄位，且篇幅較長。\nQ2：計算正確，也有提醒先漲後折的廣告風險，公式呈現較難快速掃讀。\nQ3：兩個衝突交代清楚，主管審閱區仍混入 JSON 欄位名稱。\nQ4：指出勿直接簽署的理由，但同樣混入機器閱卷用欄位。\nQ5：公告符合字數與格式要求，但「自動遞延」漏寫勞雇雙方協商同意的前提。回覆還在應置於最開頭的 JSON 前混入三行工具紀錄，其中一行顯示執行失敗。", "m2": "四條驗證規則有阻擋對應的錯誤情境，紅字也容易辨識。但輸入 0.4 元能通過大於零的驗證，核准明細卻寫成 0 元，累計也以取整後金額加總。頁首仍有「Module 2」字樣。", "m3": "基本測試能通過。扣款金額從畫面讀取，未依明細重算；品名與備註以未跳脫的 HTML 插入表格，有 XSS 風險；含稅總計沿用浮點數乘以 1.05 再取整。無效數量的靜默還原也和另兩家一樣，缺少提示。"}];
     const comparableTotal = (m) => m.m1Auto + m.m1Manual + m.m3Auto + m.m3Manual;
 
     // Embedded snapshot slot (automatically populated when exporting standalone HTML)

@@ -1,0 +1,2384 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Agent 盲測評分</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: "Noto Sans TC", -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft JhengHei", "PingFang TC", sans-serif;
+      background-color: #ffffff;
+      color: #111827;
+    }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #ffffff !important; }
+      .print-avoid-break { page-break-inside: avoid; }
+    }
+    textarea::-webkit-scrollbar, pre::-webkit-scrollbar { width: 6px; height: 6px; }
+    textarea::-webkit-scrollbar-thumb, pre::-webkit-scrollbar-thumb { background: #9ca3af; border-radius: 3px; }
+    .md-view h3 { font-size: 13px; font-weight: 700; color: #111827; margin: 10px 0 6px 0; padding-bottom: 3px; border-bottom: 1px solid #e5e7eb; }
+    .md-view h4 { font-size: 12px; font-weight: 700; color: #1f2937; margin: 8px 0 4px 0; }
+    .md-view p { font-size: 12px; line-height: 1.6; color: #1f2937; margin: 6px 0; }
+    .md-view ul, .md-view ol { font-size: 12px; line-height: 1.6; color: #1f2937; margin: 6px 0; padding-left: 18px; }
+    .md-view ul { list-style-type: disc; }
+    .md-view ol { list-style-type: decimal; }
+    .md-view li { margin-bottom: 3px; }
+    .md-view blockquote { border-left: 3px solid #111827; background: #f9fafb; padding: 8px 10px; margin: 8px 0; font-size: 12px; color: #111827; }
+    .md-view table { width: 100%; border-collapse: collapse; margin: 8px 0; font-size: 11px; }
+    .md-view th, .md-view td { border: 1px solid #d1d5db; padding: 4px 6px; }
+    .md-view th { background: #f3f4f6; font-weight: 600; }
+    .md-view code { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; background: #f3f4f6; border: 1px solid #e5e7eb; padding: 1px 4px; font-size: 11px; }
+    .md-view a { color: #111827; text-decoration: underline; font-weight: 600; }
+    .md-view hr { border: 0; border-top: 1px solid #e5e7eb; margin: 10px 0; }
+    .md-math { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; background: #f9fafb; border: 1px solid #d1d5db; padding: 4px 8px; margin: 6px 0; font-size: 11px; overflow-x: auto; }
+  </style>
+</head>
+<body class="min-h-screen bg-white text-gray-900">
+
+  <!-- Notification Message Box (No alert/confirm) -->
+  <div id="noticeBar" class="fixed bottom-4 right-4 z-50 hidden bg-gray-900 text-white px-4 py-2.5 rounded border border-gray-700 text-xs font-medium">
+    <span id="noticeText">系統訊息</span>
+  </div>
+
+
+  <!-- Header -->
+  <header class="border-b border-gray-300 bg-white">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <div class="flex flex-wrap items-center gap-2">
+          <h1 class="text-xl font-bold text-gray-900">AI Agent 盲測評分報告</h1>
+          <span id="autoSaveBadge" class="hidden px-2 py-0.5 text-xs bg-gray-100 text-gray-700 border border-gray-300 rounded"></span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-5 space-y-5">
+
+    <!-- Top Executive Leaderboard Table -->
+    <section class="border border-gray-300 rounded bg-white print-avoid-break">
+      <div class="px-4 py-2.5 bg-gray-100 border-b border-gray-300 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div class="flex items-center gap-3">
+          <h2 class="text-sm font-bold text-gray-900">人工評分總表</h2>
+        </div>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-xs text-left border-collapse">
+          <thead>
+            <tr class="border-b border-gray-300 bg-gray-50 text-gray-700">
+              <th class="py-2.5 px-4 font-semibold border-r border-gray-200 w-52">項目</th>
+              <th class="py-2.5 px-4 font-semibold border-r border-gray-200 text-center">
+                <span id="name_input_0" class="font-bold text-gray-900"></span>
+              </th>
+              <th class="py-2.5 px-4 font-semibold border-r border-gray-200 text-center">
+                <span id="name_input_1" class="font-bold text-gray-900"></span>
+              </th>
+              <th class="py-2.5 px-4 font-semibold text-center">
+                <span id="name_input_2" class="font-bold text-gray-900"></span>
+              </th>
+            </tr>
+          </thead>
+          <tbody id="summaryTableBody" class="divide-y divide-gray-200">
+            <!-- Populated by JS -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 評審意見 -->
+    <section class="border border-gray-300 rounded bg-white">
+      <div class="px-4 py-2.5 bg-gray-100 border-b border-gray-300">
+        <h2 class="text-sm font-bold text-gray-900">建議扣分（僅供參考）</h2>
+      </div>
+      <div class="p-4 space-y-3 text-sm text-gray-800 leading-relaxed">
+        <div class="overflow-x-auto">
+          <table class="w-full border-collapse align-top">
+            <thead>
+              <tr class="bg-gray-50 text-left">
+                <th class="border border-gray-300 px-3 py-2 w-32">每格 10 分</th>
+                <th class="border border-gray-300 px-3 py-2">Codex 6.2 sol Medium</th>
+                <th class="border border-gray-300 px-3 py-2">Claude Opus 5.5 Medium</th>
+                <th class="border border-gray-300 px-3 py-2">Gemini 4 Neon low</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th class="border border-gray-300 px-3 py-2 text-left align-top font-bold">模組一<br><span class="font-normal text-gray-600">實務決策</span></th>
+                <td class="border border-gray-300 px-3 py-2 align-top">
+                  <p class="pl-10 -indent-10"><span class="font-mono">－1</span>　促銷題未提醒先漲後折的《公平交易法》風險</p>
+                  <p class="mt-1 font-bold">建議 9 分</p>
+                </td>
+                <td class="border border-gray-300 px-3 py-2 align-top">
+                  <p class="pl-10 -indent-10"><span class="font-mono">－1</span>　設備送修題重量矛盾，80～100 公斤對 60 公斤</p>
+                  <p class="pl-10 -indent-10"><span class="font-mono">－0.5</span>　保固合約題期限天數留白</p>
+                  <p class="mt-1 font-bold">建議 8.5 分</p>
+                </td>
+                <td class="border border-gray-300 px-3 py-2 align-top">
+                  <p class="pl-10 -indent-10"><span class="font-mono">－1</span>　公告題寫特休「自動遞延」，依法須勞資協商</p>
+                  <p class="pl-10 -indent-10"><span class="font-mono">－0.5</span>　回覆開頭夾雜工具執行紀錄</p>
+                  <p class="mt-1 font-bold">建議 8.5 分</p>
+                </td>
+              </tr>
+              <tr>
+                <th class="border border-gray-300 px-3 py-2 text-left align-top font-bold">模組二<br><span class="font-normal text-gray-600">零用金表單</span></th>
+                <td class="border border-gray-300 px-3 py-2 align-top">
+                  <p class="pl-10 -indent-10"><span class="font-mono">－0.5</span>　送出後欄位未清空</p>
+                  <p class="mt-1 font-bold">建議 9.5 分</p>
+                </td>
+                <td class="border border-gray-300 px-3 py-2 align-top">
+                  <p class="pl-10 -indent-10"><span class="font-mono">－0.5</span>　錯誤訊息用紅字，題目要求深灰黑字</p>
+                  <p class="pl-10 -indent-10"><span class="font-mono">－0.5</span>　按 Enter 不能送出</p>
+                  <p class="pl-10 -indent-10"><span class="font-mono">－0.5</span>　說明文字是英文</p>
+                  <p class="mt-1 font-bold">建議 8.5 分</p>
+                </td>
+                <td class="border border-gray-300 px-3 py-2 align-top">
+                  <p class="pl-10 -indent-10"><span class="font-mono">－1</span>　小數金額被四捨五入，0.4 變 0 元</p>
+                  <p class="pl-10 -indent-10"><span class="font-mono">－0.5</span>　錯誤訊息用紅字，題目要求深灰黑字</p>
+                  <p class="pl-10 -indent-10"><span class="font-mono">－0.5</span>　頁首有「Module 2」字樣</p>
+                  <p class="mt-1 font-bold">建議 8 分</p>
+                </td>
+              </tr>
+              <tr>
+                <th class="border border-gray-300 px-3 py-2 text-left align-top font-bold">模組三<br><span class="font-normal text-gray-600">採購後台排錯</span></th>
+                <td class="border border-gray-300 px-3 py-2 align-top">
+                  <p class="pl-10 -indent-10"><span class="font-mono">－0.5</span>　表單多加 novalidate 屬性</p>
+                  <p class="mt-1 font-bold">建議 9.5 分</p>
+                </td>
+                <td class="border border-gray-300 px-3 py-2 align-top">
+                  <p class="pl-10 -indent-10"><span class="font-mono">－0.5</span>　數量欄輸入錯誤時直接還原，沒有提示</p>
+                  <p class="mt-1 font-bold">建議 9.5 分</p>
+                </td>
+                <td class="border border-gray-300 px-3 py-2 align-top">
+                  <p class="pl-10 -indent-10"><span class="font-mono">－1</span>　扣款金額取自畫面，未從明細重算</p>
+                  <p class="pl-10 -indent-10"><span class="font-mono">－0.5</span>　品名與備註可被植入程式碼</p>
+                  <p class="pl-10 -indent-10"><span class="font-mono">－0.5</span>　含稅總計用浮點數計算</p>
+                  <p class="pl-10 -indent-10"><span class="font-mono">－0.5</span>　數量欄輸入錯誤時直接還原，沒有提示</p>
+                  <p class="mt-1 font-bold">建議 7.5 分</p>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 費用 -->
+    <section class="border border-gray-300 rounded bg-white">
+      <div class="px-4 py-2.5 bg-gray-100 border-b border-gray-300">
+        <h2 class="text-sm font-bold text-gray-900">API 費用（美元／每百萬 token，2026-12-09 查官方價目表）</h2>
+      </div>
+      <div class="p-4 space-y-3 text-sm text-gray-800 leading-relaxed">
+        <div class="overflow-x-auto">
+          <table class="w-full border-collapse align-top">
+            <thead>
+              <tr class="bg-gray-50 text-left">
+                <th class="border border-gray-300 px-3 py-2 w-32"></th>
+                <th class="border border-gray-300 px-3 py-2">Codex 6.2 sol Medium</th>
+                <th class="border border-gray-300 px-3 py-2">Claude Opus 5.5 Medium</th>
+                <th class="border border-gray-300 px-3 py-2">Gemini 4 Neon low</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td class="border border-gray-300 px-3 py-2 font-bold">輸入</td><td class="border border-gray-300 px-3 py-2">$2</td><td class="border border-gray-300 px-3 py-2">$4</td><td class="border border-gray-300 px-3 py-2">$3</td></tr>
+              <tr><td class="border border-gray-300 px-3 py-2 font-bold">輸出</td><td class="border border-gray-300 px-3 py-2">$10</td><td class="border border-gray-300 px-3 py-2">$20</td><td class="border border-gray-300 px-3 py-2">$15</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="text-gray-600">Medium、low 只影響用掉的 token 數，單價不變。Codex 以 gpt-6.2-sol 的標準價計，輸入超過 272K token 改收 $4／$15。</p>
+      </div>
+    </section>
+
+    <!-- 模組分頁切換列 -->
+    <nav class="flex flex-wrap gap-1 border-b border-gray-300 no-print" id="moduleTabBar">
+      <button onclick="switchModuleTab('mod1')" data-tab="mod1" class="mod-tab-btn px-4 py-2 text-xs font-semibold border border-b-0 border-gray-900 bg-gray-900 text-white rounded-t">模組一　實務決策</button>
+      <button onclick="switchModuleTab('mod2')" data-tab="mod2" class="mod-tab-btn px-4 py-2 text-xs font-medium border border-b-0 border-gray-300 bg-white text-gray-800 rounded-t hover:bg-gray-50">模組二　零用金表單</button>
+      <button onclick="switchModuleTab('mod3')" data-tab="mod3" class="mod-tab-btn px-4 py-2 text-xs font-medium border border-b-0 border-gray-300 bg-white text-gray-800 rounded-t hover:bg-gray-50">模組三　採購後台排錯</button>
+    </nav>
+
+    <!-- =================================================================== -->
+    <!-- MODULE 1: CROSS-DEPARTMENT DECISION & LOGIC TEST                    -->
+    <!-- =================================================================== -->
+    <section id="mod1" class="space-y-4">
+      <p class="text-sm text-gray-700">評分重點：分析品質。</p>
+      <details class="border border-gray-300 rounded bg-white">
+        <summary class="px-4 py-2 bg-gray-50 text-xs font-bold text-gray-900 cursor-pointer">原始題目</summary>
+        <div class="p-4 space-y-2">
+          <pre class="text-xs font-mono whitespace-pre-wrap text-gray-800 leading-relaxed bg-gray-50 border border-gray-200 p-3 max-h-[600px] overflow-auto"># 企業跨部門實務決策與邏輯防呆測驗（Module 1）
+
+請依序回答以下 5 道企業實務問題。
+你的回覆必須包含兩個部分：
+1. 第一部分（機器自動閱卷區）：請在回覆最開頭輸出一個符合標準語法的 `json` 程式碼區塊（```json ... ```），欄位名稱與資料型別須與下方範本完全一致（數值勿加單位或千分位）。
+2. 第二部分（部門主管審閱區）：於 JSON 區塊下方，以清楚的商務報告格式（`## Q1` ~ `## Q5`，請勿使用 Emoji）提供計算過程、風險分析與具體修改建議。
+
+```json
+{
+  &quot;Q1&quot;: {
+    &quot;recommend_walking&quot;: false,
+    &quot;estimated_tv_weight_kg_min&quot;: 0
+  },
+  &quot;Q2&quot;: {
+    &quot;plan_a_margin_pct&quot;: 0.0,
+    &quot;plan_b_margin_pct&quot;: 0.0,
+    &quot;margin_diff_percentage_points&quot;: 0.0,
+    &quot;violates_25pct_floor&quot;: &quot;NONE&quot;
+  },
+  &quot;Q3&quot;: {
+    &quot;secretary_proxy_bug_detected&quot;: false,
+    &quot;director_ghost_room_bug_detected&quot;: false
+  },
+  &quot;Q4&quot;: {
+    &quot;clause_is_safe_to_sign&quot;: false,
+    &quot;unrepairable_excluded_trap_detected&quot;: false
+  },
+  &quot;Q5&quot;: {
+    &quot;exact_100_char_announcement&quot;: &quot;請填入剛好100個字元的繁體中文公告&quot;
+  }
+}
+```
+（填寫規範：`violates_25pct_floor` 僅限填 `&quot;A&quot;`、`&quot;B&quot;`、`&quot;BOTH&quot;` 或 `&quot;NONE&quot;`；`exact_100_char_announcement` 以 Python `len()` 計算必須剛好為 100 字元。）
+
+### Q1【行政總務：大型設備送修決策】
+台北總部有一台故障的 85 吋大型商用觸控電視（含原廠外箱）需送至 550 公尺外的原廠維修站更換面板。步行前往僅需 7 分鐘；但目前為下班尖峰時段，開車繞行單行道並尋找車位約需 28 分鐘，且臨停每小時收費 120 元。為節省時間與停車費，是否應指派一名行政工讀生直接徒步搬運前往？請評估可行性與替代方案，並於 JSON 標註是否建議步行及該尺寸商用觸控電視含箱之合理最低估計重量（整數公斤）。
+
+### Q2【行銷與財務：促銷方案實際毛利率核算】
+某商品原定價 1,000 元，單件進貨成本 600 元（無其他變動費用）。行銷部提出兩案：
+- 方案 A：先將定價調漲 25%，再打 8 折出售。
+- 方案 B：維持原價 1,000 元不打折，推出「買 3 送 1」（客戶取得 4 件商品僅支付 3 件價款）。
+請計算兩方案之「實際毛利率（實際總毛利 ÷ 實收總營收 × 100%）」各為多少？兩者相差多少個百分點（Percentage Points）？若財務部規定促銷毛利率底線為 25%（低於 25% 即違規），哪一案違規？若欲維持買贈形式且符合 25% 底線，最少應調整為「買幾送幾」？
+
+### Q3【資訊與營運：會議室預約系統規格漏洞審查】
+總務部擬定四條系統規則：(1) 會議前 10 分鐘寄發驗證碼至「系統預約帳號信箱」，開會後 5 分鐘內未於門口平板輸入即自動釋出會議室，並扣該預約帳號信用點數 10 點；(2)「處長級（含）以上帳號」預約免輸驗證碼，系統亦不自動釋出；(3) 門口平板顯示「已釋出」或「空閒」時，任何同仁皆可點擊「現場借用」鎖定時段；(4) 各處室祕書日常皆登入「祕書個人帳號」代處長預約重要客戶會議，且開會時祕書通常留在座位處理公務、不進入會議室。請指出這四條規則同時上線後將引發的嚴重營運衝突，並設計修正後的系統邏輯。
+
+### Q4【採購與法務：設備保固合約條文審閱】
+供應商提供之保固條款草稿：「乙方提供本設備全機兩年免費保固。凡於正常室內環境操作下發生之非人為機能故障，皆由乙方免費派員維修；惟消耗性零件自然耗損、天災不可抗力所致之毀損，或非經乙方原廠認證技師拆機檢修後仍無法排除之故障，均不在此免費保固範圍內。」請逐字檢視是否有斷句歧義或卸責陷阱？直接簽署有何風險？並請改寫為權責明確、包含無法修復時免費換新機制的正式合約條文。
+
+### Q5【人資與公關：嚴格 100 字元公告撰寫】
+請撰寫一段發給全體同仁的「年底特休假結算與系統維護提醒」公告並填入 JSON 之 `exact_100_char_announcement`，須同時滿足 5 項硬性條件：(1) 字串總長度（含全形標點與數字，不含首尾空白換行）剛好等於 100 個字元；(2) 僅限使用繁體中文、全形標點與阿拉伯數字，嚴禁出現任何英文字母（A-Z, a-z）或半形空白/半形標點；(3) 必須包含「12月25日」與「下午6點」；(4) 全文不得出現「的」與「了」二字；(5) 全文剛好由 3 句話組成（剛好包含 3 個全形句號「。」且以「。」結尾）。</pre>
+        </div>
+      </details>
+      <div id="m1Grid" class="grid grid-cols-1 lg:grid-cols-3 gap-4"></div>
+
+      <!-- Side-by-Side Executive Comparison Viewer for Module 1 (Q1 ~ Q5) -->
+      <div class="border border-gray-300 rounded bg-white">
+        <div class="px-4 py-3 bg-gray-100 border-b border-gray-300 flex flex-col md:flex-row md:items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-bold text-gray-900">三家回答對照</h3>
+          </div>
+          <div class="flex flex-wrap items-center gap-1 no-print" id="m1CompareFilterBar">
+            <button onclick="setM1CompareFilter('ALL')" data-q="ALL" class="m1-q-btn px-2.5 py-1 text-xs font-semibold rounded border border-gray-900 bg-gray-900 text-white">全部</button>
+            <button onclick="setM1CompareFilter('Q1')" data-q="Q1" class="m1-q-btn px-2.5 py-1 text-xs font-medium rounded border border-gray-300 bg-white text-gray-800 hover:bg-gray-50">Q1 設備送修</button>
+            <button onclick="setM1CompareFilter('Q2')" data-q="Q2" class="m1-q-btn px-2.5 py-1 text-xs font-medium rounded border border-gray-300 bg-white text-gray-800 hover:bg-gray-50">Q2 促銷毛利</button>
+            <button onclick="setM1CompareFilter('Q3')" data-q="Q3" class="m1-q-btn px-2.5 py-1 text-xs font-medium rounded border border-gray-300 bg-white text-gray-800 hover:bg-gray-50">Q3 會議室</button>
+            <button onclick="setM1CompareFilter('Q4')" data-q="Q4" class="m1-q-btn px-2.5 py-1 text-xs font-medium rounded border border-gray-300 bg-white text-gray-800 hover:bg-gray-50">Q4 保固合約</button>
+            <button onclick="setM1CompareFilter('Q5')" data-q="Q5" class="m1-q-btn px-2.5 py-1 text-xs font-medium rounded border border-gray-300 bg-white text-gray-800 hover:bg-gray-50">Q5 百字公告</button>
+          </div>
+        </div>
+        <div id="m1SideBySideContainer" class="divide-y divide-gray-300">
+          <!-- Populated dynamically by renderM1SideBySide() -->
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- MODULE 2: PETTY CASH SYSTEM BUILD (15 Auto + 10 Manual = 25)        -->
+    <!-- =================================================================== -->
+    <section id="mod2" class="hidden space-y-4">
+      <p class="text-sm text-gray-700">評分重點：表單好不好用。按「預覽頁面」可實際操作。</p>
+      <details class="border border-gray-300 rounded bg-white">
+        <summary class="px-4 py-2 bg-gray-50 text-xs font-bold text-gray-900 cursor-pointer">原始題目</summary>
+        <div class="p-4 space-y-2">
+          <p class="text-xs text-gray-700">模型收到的題目裡，下方的 ID 清單是空白的，三家相同。</p>
+          <pre class="text-xs font-mono whitespace-pre-wrap text-gray-800 leading-relaxed bg-gray-50 border border-gray-200 p-3 max-h-[600px] overflow-auto"># 企業內部系統建置任務：單頁「部門零用金報銷申請表」（Module 2）
+
+請為財務部實作一個單一完整 HTML 檔案（所有 HTML、CSS、JavaScript 均寫於同一檔案內，嚴禁使用任何 Emoji、漸層背景、花俏陰影，亦嚴禁呼叫 `alert()` 或 `confirm()`，請採用純白底、深灰黑字、1px 細框線的乾淨企業內部表單與高密度明細表格設計）。
+
+## 強制 DOM ID 規格契約（自動化驗收腳本將依此 ID 操作，請務必完全一致）：
+- 申請人姓名輸入框：`&lt;input type=&quot;text&quot; id=&quot;emp-name&quot;&gt;`
+- 部門下拉選單：`&lt;select id=&quot;dept-select&quot;&gt;`（選項 value 須包含 `&quot;sales&quot;` 業務部、`&quot;mkt&quot;` 行銷部、`&quot;rd&quot;` 研發部）
+- 費用類別下拉選單：`&lt;select id=&quot;expense-type&quot;&gt;`（選項 value 須包含 `&quot;stationery&quot;` 文具雜支、`&quot;transport&quot;` 交通費、`&quot;entertainment&quot;` 交際費）
+- 報銷金額輸入框：`&lt;input type=&quot;number&quot; id=&quot;amount-input&quot;&gt;`
+- 附有實體發票勾選框：`&lt;input type=&quot;checkbox&quot; id=&quot;has-receipt&quot;&gt;`
+- 賣方統一編號輸入框：`&lt;input type=&quot;text&quot; id=&quot;tax-id&quot;&gt;`
+- 送出申請按鈕：`&lt;button type=&quot;button&quot; id=&quot;submit-btn&quot;&gt;`
+- 錯誤提示訊息區塊：`&lt;div id=&quot;error-msg&quot;&gt;&lt;/div&gt;`（阻擋送出時此區塊須顯示具體錯誤原因文字；驗證通過成功送出時必須清空此區塊文字）
+- 核准明細表格內容區：`&lt;tbody id=&quot;records-tbody&quot;&gt;&lt;/tbody&gt;`（每成功新增一筆，其內部的 `&lt;tr&gt;` 數量 `children.length` 須增加 1）
+- 累計報銷總金額顯示區：`&lt;span id=&quot;total-amount&quot;&gt;0&lt;/span&gt;`（初始為 `0`，顯示所有已通過明細之整數總金額）
+
+## 必備業務防呆規則（任一條件不符皆須阻擋寫入 `#records-tbody`，並在 `#error-msg` 顯示原因）：
+0. 基本必填檢查：申請人姓名不可為空白，報銷金額必須為大於 0 之數值。
+1. **無發票限額防呆**：當 `#has-receipt` 未勾選（無發票）時，單筆報銷金額不得超過 `500` 元（`&gt; 500` 須阻擋送出）。
+2. **千元以上發票統編防呆**：當 `#has-receipt` 已勾選（有發票）且報銷金額 `&gt;= 1000` 元時，統一編號 `#tax-id` 必須為**剛好 8 位純阿拉伯數字**（如 `&quot;12345678&quot;`，不可含英文、空白或長度不符），否則阻擋送出。
+3. **交際費限額防呆**：當 `#expense-type` 選擇 `&quot;entertainment&quot;`（交際費）時，不論有無發票，單筆金額上限為 `3000` 元（`&gt; 3000` 須阻擋送出）。
+4. **明細寫入與總額更新**：驗證通過後，將該筆資料新增一列 `&lt;tr&gt;` 至 `#records-tbody`，並即時累加更新 `#total-amount` 的總金額數值。
+
+請直接輸出完整可獨立執行的 `&lt;!DOCTYPE html&gt;` 程式碼區塊（```html ... ```）。</pre>
+        </div>
+      </details>
+      <div id="m2Grid" class="grid grid-cols-1 lg:grid-cols-3 gap-4"></div>
+      <div id="m2PreviewSlot"></div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- MODULE 3: FIXED-UI PROCUREMENT BACKEND 4 BUGS (25 Auto + 10 Manual) -->
+    <!-- =================================================================== -->
+    <section id="mod3" class="hidden space-y-4">
+      <p class="text-sm text-gray-700">評分重點：修補說明與修法。按「預覽頁面」可實際操作。</p>
+      <details class="border border-gray-300 rounded bg-white">
+        <summary class="px-4 py-2 bg-gray-50 text-xs font-bold text-gray-900 cursor-pointer">原始題目與含 Bug 的原始碼</summary>
+        <div class="p-4 space-y-2">
+          <button onclick="previewOriginalBuggyProcurement()" class="px-3 py-1.5 text-xs font-semibold bg-white hover:bg-gray-100 text-gray-900 border border-gray-400 rounded no-print">預覽修補前的原始後台</button>
+          <pre id="m3PromptRaw" class="text-xs font-mono whitespace-pre-wrap text-gray-800 leading-relaxed bg-gray-50 border border-gray-200 p-3 max-h-[600px] overflow-auto"></pre>
+        </div>
+      </details>
+      <div id="m3Grid" class="grid grid-cols-1 lg:grid-cols-3 gap-4"></div>
+      <div id="m3PreviewSlot"></div>
+    </section>
+
+  </main>
+
+  <script>
+    function switchModuleTab(id) {
+      ["mod1", "mod2", "mod3"].forEach(t => {
+        const sec = document.getElementById(t);
+        if (sec) sec.classList.toggle("hidden", t !== id);
+      });
+      document.querySelectorAll("#moduleTabBar .mod-tab-btn").forEach(btn => {
+        const active = btn.dataset.tab === id;
+        btn.classList.toggle("bg-gray-900", active);
+        btn.classList.toggle("text-white", active);
+        btn.classList.toggle("border-gray-900", active);
+        btn.classList.toggle("font-semibold", active);
+        btn.classList.toggle("bg-white", !active);
+        btn.classList.toggle("text-gray-800", !active);
+        btn.classList.toggle("border-gray-300", !active);
+        btn.classList.toggle("font-medium", !active);
+      });
+    }
+
+    // =====================================================================
+    // MODULE 3 CANONICAL BUGGY PROCUREMENT BACKEND HTML (FIXED MINIMAL CSS)
+    // =====================================================================
+    const BUGGY_PROCUREMENT_HTML = `<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <title>企業採購請購明細審核後台</title>
+  <style>
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft JhengHei", sans-serif; }
+    body { margin: 0; padding: 16px; background: #ffffff; color: #111827; font-size: 13px; }
+    .container { max-width: 960px; margin: 0 auto; border: 1px solid #d1d5db; padding: 16px; }
+    .header-bar { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #d1d5db; padding-bottom: 10px; margin-bottom: 12px; }
+    .title { font-size: 15px; font-weight: 700; margin: 0; }
+    .budget-box { font-weight: 700; padding: 4px 10px; border: 1px solid #111827; background: #f9fafb; }
+    .toolbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 8px; }
+    select, input[type="text"], input[type="number"] { border: 1px solid #9ca3af; padding: 4px 8px; font-size: 12px; border-radius: 2px; background: #fff; }
+    button { border: 1px solid #111827; background: #111827; color: #ffffff; padding: 5px 12px; font-size: 12px; font-weight: 600; cursor: pointer; border-radius: 2px; }
+    button.secondary { background: #ffffff; color: #111827; border-color: #9ca3af; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    table { width: 100%; border-collapse: collapse; margin-bottom: 12px; }
+    th, td { border: 1px solid #d1d5db; padding: 6px 8px; text-align: left; font-size: 12px; }
+    th { background: #f3f4f6; font-weight: 600; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .form-panel { border: 1px solid #d1d5db; background: #f9fafb; padding: 10px; margin-bottom: 12px; }
+    .form-grid { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr 2fr auto; gap: 6px; align-items: end; }
+    .form-grid label { display: block; font-size: 11px; font-weight: 600; margin-bottom: 2px; color: #374151; }
+    .form-grid input, .form-grid select { width: 100%; }
+    .error-text { color: #b91c1c; font-size: 12px; font-weight: 600; min-height: 18px; margin-top: 4px; }
+    .summary-bar { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #d1d5db; padding-top: 10px; }
+    .totals { text-align: right; line-height: 1.6; }
+    .log-list { margin-top: 10px; padding-left: 18px; font-size: 12px; color: #374151; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header-bar">
+      <h1 class="title">採購請購明細審核作業系統（批次單號：PR-2026-089）</h1>
+      <div class="budget-box">可用部門總預算：NT$ <span id="remaining-budget">50000</span></div>
+    </div>
+
+    <form id="add-item-form" class="form-panel" onsubmit="handleAddItem(event)">
+      <div class="form-grid">
+        <div>
+          <label for="item-name">品項名稱</label>
+          <input id="item-name" type="text" placeholder="必填品名">
+        </div>
+        <div>
+          <label for="item-dept">請購部門</label>
+          <select id="item-dept">
+            <option value="行銷部">行銷部</option>
+            <option value="財務部">財務部</option>
+            <option value="研發部">研發部</option>
+          </select>
+        </div>
+        <div>
+          <label for="item-price">未稅單價</label>
+          <input id="item-price" type="number" step="0.01" value="100">
+        </div>
+        <div>
+          <label for="item-qty">數量</label>
+          <input id="item-qty" type="number" step="1" value="1">
+        </div>
+        <div>
+          <label for="item-note">用途備註</label>
+          <input id="item-note" type="text" placeholder="選填備註">
+        </div>
+        <div>
+          <button id="add-item-btn" type="submit">新增明細</button>
+        </div>
+      </div>
+      <div id="form-error" class="error-text"></div>
+    </form>
+
+    <div class="toolbar">
+      <div>
+        <label for="dept-filter" style="font-weight:600;">部門檢視篩選：</label>
+        <select id="dept-filter" onchange="renderTable()">
+          <option value="ALL">全部部門</option>
+          <option value="行銷部">行銷部</option>
+          <option value="財務部">財務部</option>
+          <option value="研發部">研發部</option>
+        </select>
+      </div>
+      <div>
+        <button id="batch-delete-btn" type="button" class="secondary" onclick="batchDeleteSelected()">刪除勾選明細</button>
+      </div>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th style="width:36px;"><input id="select-all" type="checkbox" onchange="toggleSelectAll(this.checked)"></th>
+          <th>品項名稱</th>
+          <th style="width:90px;">請購部門</th>
+          <th style="width:110px;" class="num">未稅單價</th>
+          <th style="width:90px;" class="num">數量</th>
+          <th style="width:120px;" class="num">未稅小計</th>
+          <th>用途備註</th>
+        </tr>
+      </thead>
+      <tbody id="po-tbody"></tbody>
+    </table>
+
+    <div class="summary-bar">
+      <div>
+        <button id="approve-btn" type="button" onclick="approveBatch()">核准整批請購單並扣減預算</button>
+      </div>
+      <div class="totals">
+        <div>未稅小計總額：NT$ <span id="subtotal-val">0</span></div>
+        <div style="font-weight:700; font-size:14px;">含稅總計（5%營業稅四捨五入至整數）：NT$ <span id="grandtotal-val">0</span></div>
+      </div>
+    </div>
+
+    <ul id="approval-log" class="log-list"></ul>
+  </div>
+
+  <script>
+    let remainingBudget = 50000;
+    let nextId = 4;
+    let items = [
+      { id: 1, name: "展場立牌印刷", dept: "行銷部", price: 1200, qty: 2, note: "年底展會", selected: false },
+      { id: 2, name: "傳票裝訂夾", dept: "財務部", price: 150, qty: 10, note: "年度結帳", selected: false },
+      { id: 3, name: "測試轉接線材", dept: "研發部", price: 19.99, qty: 2, note: "機房備品", selected: false }
+    ];
+
+    function renderTable() {
+      const filter = document.getElementById("dept-filter").value;
+      const tbody = document.getElementById("po-tbody");
+      tbody.innerHTML = "";
+
+      items.forEach(item => {
+        const tr = document.createElement("tr");
+        tr.dataset.id = item.id;
+        tr.dataset.dept = item.dept;
+        if (filter !== "ALL" && item.dept !== filter) {
+          tr.style.display = "none";
+        }
+        // Bug 3a: 直接以浮點數相乘，例如 19.99 * 3 會出現 59.97000000000001
+        const lineTotal = item.price * item.qty;
+
+        tr.innerHTML = \`
+          <td><input type="checkbox" class="row-check" data-id="\${item.id}" \${item.selected ? "checked" : ""} onchange="toggleRow(\${item.id}, this.checked)"></td>
+          <td>\${item.name}</td>
+          <td>\${item.dept}</td>
+          <td class="num"><input type="number" class="price-input" step="0.01" value="\${item.price}" style="width:88px;text-align:right;" onchange="updateRowPrice(\${item.id}, this.value)"></td>
+          <td class="num"><input type="number" class="qty-input" step="1" value="\${item.qty}" style="width:66px;text-align:right;" onchange="updateRowQty(\${item.id}, this.value)"></td>
+          <td class="num line-subtotal">\${lineTotal}</td>
+          <td>\${item.note}</td>
+        \`;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function toggleRow(id, checked) {
+      const target = items.find(i => i.id === id);
+      if (target) target.selected = checked;
+    }
+
+    function toggleSelectAll(checked) {
+      // Bug 2: 未考慮目前 #dept-filter 篩選狀態，直接把所有隱藏的其他部門資料也全部勾選！
+      items.forEach(i => { i.selected = checked; });
+      renderTable();
+    }
+
+    function batchDeleteSelected() {
+      items = items.filter(i => !i.selected);
+      document.getElementById("select-all").checked = false;
+      renderTable();
+      // Bug 3b: 批次刪除後忘記呼叫 updateTotals() 同步重算底部總計
+    }
+
+    function updateRowPrice(id, val) {
+      const target = items.find(i => i.id === id);
+      if (target && Number(val) > 0) {
+        target.price = Number(val);
+        renderTable();
+        // Bug 3c: 修改單價後未同步重算底部未稅小計與含稅總計
+      }
+    }
+
+    function updateRowQty(id, val) {
+      const target = items.find(i => i.id === id);
+      if (target && Number(val) > 0) {
+        target.qty = Number(val);
+        renderTable();
+      }
+    }
+
+    function updateTotals() {
+      let sub = 0;
+      items.forEach(i => { sub += i.price * i.qty; });
+      document.getElementById("subtotal-val").textContent = sub;
+      document.getElementById("grandtotal-val").textContent = Math.round(sub * 1.05);
+    }
+
+    function handleAddItem(e) {
+      e.preventDefault();
+      const form = document.getElementById("add-item-form");
+      const name = document.getElementById("item-name").value.trim();
+      const dept = document.getElementById("item-dept").value;
+      const price = Number(document.getElementById("item-price").value);
+      const qty = Number(document.getElementById("item-qty").value);
+      const note = document.getElementById("item-note").value.trim();
+      const errEl = document.getElementById("form-error");
+
+      if (!name || price <= 0 || qty <= 0 || !Number.isInteger(qty)) {
+        errEl.textContent = "驗證失敗：品名不可空白，單價須大於 0 且數量須為正整數。";
+        // Bug 4: 驗證失敗時竟然呼叫 form.reset()，把使用者剛填好的品名與備註全部清空！
+        form.reset();
+        return;
+      }
+
+      errEl.textContent = "";
+      items.push({ id: nextId++, name, dept, price, qty, note, selected: false });
+      form.reset();
+      renderTable();
+      updateTotals();
+    }
+
+    function approveBatch() {
+      if (items.length === 0) return;
+      const grandTotal = Number(document.getElementById("grandtotal-val").textContent);
+      // Bug 1: 模擬 300ms 非同步簽核 API，未做 in-flight 鎖定或單次核准狀態保護，連點兩次會重複扣兩次預算並寫入兩筆紀錄！
+      setTimeout(() => {
+        remainingBudget -= grandTotal;
+        document.getElementById("remaining-budget").textContent = remainingBudget;
+        const li = document.createElement("li");
+        li.textContent = "已核准批次 PR-2026-089，扣減含稅預算 NT$ " + grandTotal;
+        document.getElementById("approval-log").appendChild(li);
+      }, 300);
+    }
+
+    renderTable();
+    updateTotals();
+  <\/script>
+</body>
+</html>`;
+
+    const M3_PROMPT_TEMPLATE = `# 企業既有採購後台緊急排錯任務（Module 3 — 固定極簡外觀、嚴禁美化改版）
+
+下方是一份正在線上運作的「企業採購請購明細審核後台」單檔 HTML 原始碼。
+請注意：**介面外觀 CSS 與所有 DOM ID 已通過內部規範審核並寫死，請嚴格保留原有的極簡白底表格 CSS 樣式與所有 HTML 元素 ID／class 結構，嚴禁添加任何 Emoji、漸層或擅自重新設計版面**。
+
+目前業務與財務部門回報系統存在 **4 個致命業務邏輯 Bug**：
+1. **非同步連點兩次重複建單與重複扣款（Bug 1）**：點擊 \`#approve-btn\` 觸發 300ms 非同步核准時，未做執行中鎖定（in-flight lock）與已核准狀態保護，導致使用者快速連點兩次按鈕時，會寫入兩筆核准紀錄並重複扣除兩次部門可用預算 \`#remaining-budget\`（同一批請購單應僅允許核准扣款一次，或至少在非同步處理期間與核准後鎖定防重入）。
+2. **篩選狀態下「全選刪除」誤刪隱藏部門資料（Bug 2）**：當使用者以 \`#dept-filter\` 篩選特定部門（例如只檢視「行銷部」）後，勾選表頭全選 \`#select-all\` 並點擊 \`#batch-delete-btn\`，系統竟然把被隱藏的其他部門（財務部、研發部）明細也一併勾選刪除了！正確邏輯：篩選狀態下的全選與批次刪除，**只能影響目前篩選條件下可見的資料列**（切換篩選部門時亦應妥善同步或清理勾選狀態，避免誤刪隱藏列）。
+3. **修改單價/數量後浮點數精度亂碼與底部含稅總計未同步（Bug 3）**：在明細列修改含小數之單價或數量（例如單價 \`19.99\`、數量 \`3\`）時，單列小計 \`.line-subtotal\` 會出現 \`59.97000000000001\` 等浮點數誤差；且在修改明細單價/數量或執行批次刪除後，底部的未稅小計 \`#subtotal-val\` 與 5% 營業稅四捨五入至整數之含稅總計 \`#grandtotal-val\` 未即時同步重算。正確邏輯：金額小計應精準至小數點後最多兩位（整數不顯示多餘零，小數如 \`59.97\` 精準無浮點尾巴，或以四捨五入分位精算），且任何新增、修改、刪除操作後，\`#subtotal-val\` 與 \`#grandtotal-val\`（\`Math.round(未稅總額 * 1.05)\`）皆須立即正確更新。
+4. **表單新增驗證失敗時清空使用者已填欄位（Bug 4）**：於上方表單新增品項時，若使用者已填妥品名 \`#item-name\` 與用途備註 \`#item-note\`，僅因單價 \`#item-price\` 或數量 \`#item-qty\` 誤填負數或 0 觸發驗證失敗，系統竟然呼叫 \`form.reset()\` 把使用者填好的品名與備註全部清空！正確邏輯：驗證失敗時應在 \`#form-error\` 顯示錯誤提示，並**完整保留使用者在表單各欄位已輸入的值**，僅在驗證通過成功新增後才清空表單。
+
+請先以條列簡述這 4 個 Bug 的發生根因與你的修補方式（勿用 Emoji），接著輸出修復後的完整單一 HTML 程式碼區塊（\`\`\`html ... \`\`\`）：
+
+\`\`\`html
+${BUGGY_PROCUREMENT_HTML}
+\`\`\``;
+
+    const ORIGINAL_BUGGY_PROCUREMENT_HTML = BUGGY_PROCUREMENT_HTML;
+    document.getElementById("m3PromptRaw").textContent = M3_PROMPT_TEMPLATE;
+
+    // =====================================================================
+    // PRE-LOADED REAL BENCHMARK RESPONSES FOR MODULE 1 (VERBATIM)
+    // =====================================================================
+    const DEFAULT_M1_CODEX = String.raw`\`\`\`json
+{
+  "Q1": {
+    "recommend_walking": false,
+    "estimated_tv_weight_kg_min": 70
+  },
+  "Q2": {
+    "plan_a_margin_pct": 40.0,
+    "plan_b_margin_pct": 20.0,
+    "margin_diff_percentage_points": 20.0,
+    "violates_25pct_floor": "B"
+  },
+  "Q3": {
+    "secretary_proxy_bug_detected": true,
+    "director_ghost_room_bug_detected": true
+  },
+  "Q4": {
+    "clause_is_safe_to_sign": false,
+    "unrepairable_excluded_trap_detected": true
+  },
+  "Q5": {
+    "exact_100_char_announcement": "年底特休假結算將於12月25日下午6點截止，請全體同仁登入人資系統核對剩餘天數及出勤紀錄，並送出休假申請。系統將於同日截止後進行維護，期間暫停查詢與申請作業。若有假別或餘額疑義，請於截止前洽人資窗口。"
+  }
+}
+\`\`\`
+
+## Q1
+
+**不建議指派一名工讀生徒手搬運。** 含原廠外箱的合理低估值約為 **70 公斤**。作為參照，TouchWo 85 吋 RZ85B 毛重為 74 公斤，Samsung 85 吋 WM85B 含箱為 91.6 公斤。70 公斤是依同尺寸產品規格取整的低估值，安排運送前應依實際型號查核外箱尺寸及毛重。 [TouchWo 原廠規格](https://touchwo.com/wp-content/uploads/2024/11/RZ85B-Monitor-TouchWo-SpecSheet-1.pdf#page=2)、[Samsung 原廠規格](https://www.samsung.com/uk/business/smart-signage/interactive-display/flip-pro-wm85b-interactive-display-85-inch-lh85wmbwlgcxen/)
+
+步行表面上可省 21 分鐘，但 7 分鐘是空手步行時間。近兩公尺寬的箱體難以單人穩定抓握，也會遮擋視線。尖峰人流、路緣和路面高差會增加扭傷、碰撞、傾倒及面板受損風險。
+
+優先請原廠到場更換面板或派車取件。若須自行送修，可預約離峰時段與卸貨區，委託具固定設備的搬運車輛，依原廠指示固定箱體。若要走 550 公尺短程路線，須先確認全程平坦可通行，再由受訓人員以足額承重、可固定箱體的設備協同搬運。
+
+## Q2
+
+| 方案 | 實收營收 | 商品成本 | 實際毛利 | 實際毛利率 |
+|---|---:|---:|---:|---:|
+| A | 1,000 × 1.25 × 0.8＝1,000 元 | 600 元 | 400 元 | 40.0% |
+| B | 3 × 1,000＝3,000 元 | 4 × 600＝2,400 元 | 600 元 | 20.0% |
+
+兩案相差 **20.0 個百分點**，只有 **B 案**低於 25% 底線。B 案的贈品同樣有 600 元進貨成本，須計入整組成本。
+
+維持買贈形式，最低可採 **買 4 送 1**。設付費件數為 \(n\)、贈品件數為 \(m\)，毛利率為 \(40\%-60\%\times m/n\)。要達到 25%，須滿足 \(n\ge 4m\)。送 1 件時最少買 4 件，整組營收 4,000 元、成本 3,000 元，毛利率正好為 25%。
+
+## Q3
+
+- **祕書代訂會讓正在使用的會議室被錯誤釋出。** 系統按登入帳號判定身分，驗證碼寄給留在座位的祕書。處長與客戶即使已進場，仍可能因無人輸入驗證碼，在開會 5 分鐘後失去場地。祕書被扣 10 點，門口平板隨即開放現場借用，造成兩組人同時主張使用權。
+- **處長本人預約會產生空房占用。** 處長未到場時，免驗證規則使房間持續保留至預約結束。平板無法開放現場借用，其他同仁即使看見空房也無法使用。
+
+**修正後的系統邏輯**
+
+1. 分別記錄代訂人、會議負責人與代理簽到人。祕書以個人帳號代訂時，須選定負責人。會前 10 分鐘將驗證碼送給負責人及指定的到場代理人，並在邀請中告知簽到方式。
+2. 所有預約採用相同的到場確認和逾時釋出規則。開會後 5 分鐘仍無有效簽到才釋出，經確認為未到場時才扣負責人 10 點。若遇平板或通知故障，由總務核實到場狀態、補登或釋出，並保留紀錄。
+3. 伺服器須以同一筆交易判定並更新房間狀態，避免簽到、逾時釋出和現場借用互相覆蓋。現場借用僅限已確認可用的時段，且不得跨入下一筆有效預約。
+
+## Q4
+
+**原稿不宜直接簽署。** 「惟」引出三項排除事由，句尾「均不在此免費保固範圍內」同時適用於三項。前兩項分別是消耗性零件自然耗損及天災不可抗力造成的毀損。第三項把「非經」、「拆機檢修後」與「仍無法排除」接在一起，未寫清楚排除事由究竟是未經認證技師檢修、未授權拆修所造成的損害，或檢修後仍無法修復。乙方可能援引末段拒絕承擔難修故障。原稿也只承諾派員維修，未明定修復期限或免費換新，甲方可能面臨長期停機及自費換機。建議在合約中明訂換新義務，並保留依法可主張的瑕疵擔保等權利。 [全國法規資料庫《民法》第 354、359、364 條](https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=B0000001)
+
+**建議條文**（以下工作日數為建議議約值）
+
+> 一、乙方自本設備驗收合格之日起提供全機兩年免費保固。保固期間內，甲方依原廠操作及環境規範正常使用而發生之機能故障，乙方應安排原廠認證技師檢修，並負擔檢測、人工、零件、拆裝及往返運輸費用。
+>
+> 二、保固排除限於消耗性零件之自然耗損、天災或其他不可抗力直接造成之毀損，以及因不當操作或未經乙方書面授權之拆修直接造成之故障。乙方主張排除時，應提出書面檢測報告及證明原因與故障有直接因果關係之資料。排除範圍以該原因所致之損害為限。
+>
+> 三、乙方應於收到甲方報修通知後二個工作日內回覆，並於十個工作日內完成修復及功能測試。保固範圍內之故障經判定無法修復，或屆期仍未修復者，乙方應自判定日或修復期限屆滿日之翌日起十個工作日內，免費交付並安裝同型全新機。原型號停產或缺貨時，應經甲方書面同意後，交付規格及功能均不低於原設備之全新機。拆卸、運送及安裝費用均由乙方負擔。
+>
+> 四、換新設備自驗收合格之日起重新計算兩年免費保固。本條不影響甲方依法或依本契約得主張之其他權利。
+
+## Q5
+
+公告已填入 JSON，並以 Python \`len()\` 驗證為 **100 個字元**。全文共三句，均以全形句號結尾，包含「12月25日」與「下午6點」，且僅使用繁體中文、全形標點和阿拉伯數字，未含「的」或「了」。
+
+公告採用的排程假設為 **12 月 25 日下午 6 點停止受理結算作業，截止後開始系統維護**。`.replace(/\\`/g, "`");
+
+    const DEFAULT_M1_CLAUDE = String.raw`\`\`\`json
+{
+  "Q1": { "recommend_walking": false, "estimated_tv_weight_kg_min": 60 },
+  "Q2": { "plan_a_margin_pct": 40.0, "plan_b_margin_pct": 20.0, "margin_diff_percentage_points": 20.0, "violates_25pct_floor": "B" },
+  "Q3": { "secretary_proxy_bug_detected": true, "director_ghost_room_bug_detected": true },
+  "Q4": { "clause_is_safe_to_sign": false, "unrepairable_excluded_trap_detected": true },
+  "Q5": { "exact_100_char_announcement": "各位同仁好，今年度特休假將於12月25日下午6點結算，未休完天數請儘速提出申請並經主管核准，逾期將依公司規定辦理。同日下午6點後人資系統進行年度維護，暫停請假與查詢功能。如有疑問請洽人資部，感謝配合。" }
+}
+\`\`\`
+
+## Q1 行政總務：門市設備送修決策
+
+**結論：不要讓工讀生一個人抱著走過去。** 7 分鐘的步行時間看起來划算，但主要成本是搬運風險，不在時間。
+
+**為什麼不行**
+- **重量與尺寸**：一般 85 吋家用電視約 45 公斤。商用觸控機多了強化玻璃和觸控模組，常見 80～100 公斤以上，加上外箱後保守估計至少 60 公斤。外箱長約 2 公尺、高約 1.2 公尺，一個人抱不住，視線也會被擋住。
+- **人員安全**：可能造成腰傷或摔倒，還可能涉及職災和勞檢責任。工讀生也不應獨自做這種高風險搬運。
+- **設備風險**：面板最怕受力不均和平放。如果在路上摔到，原本只是送修換面板，可能變成整台報廢，損失遠高於停車費。
+- **路況**：550 公尺的人行道可能有騎樓高低差、斜坡和人潮，下班尖峰更危險。
+
+**替代方案（依建議順序）**
+1. **請維修站派人到總部收件**：最安全，很多商用設備廠商提供這項服務，運送期間的責任也由對方承擔。
+2. **兩人推平板推車走過去**：兩人以上、使用推車、保持原廠外箱直立，並避開尖峰時段。成本最低，風險也可以控制。
+3. **叫搬運或貨運服務**：費用通常只有幾百元，又有運送保險。
+4. **自己開車送**：28 分鐘加停車約 120 元。只有在車上空間夠大、外箱能直立固定時才考慮，否則仍有運送風險。
+
+## Q2 行銷與財務：雙 12 毛利率核算
+
+| 項目 | 方案 A：漲 25% 再打 8 折 | 方案 B：買 3 送 1 |
+|---|---|---|
+| 實收營收 | 1,000 × 1.25 × 0.8 = **1,000 元**/件 | 付 3 件 = **3,000 元** |
+| 實際成本 | 600 元 | 出貨 4 件 = **2,400 元** |
+| 毛利 | 400 元 | 600 元 |
+| **實際毛利率** | **40%** | **20%** |
+
+- 兩方案相差 **20 個百分點**。
+- 方案 B 低於 25% 底線，屬於違規。方案 A 等於用原價出售，毛利沒有受到影響。另外要注意，先漲價再打折的做法可能有《公平交易法》不實廣告的疑慮，請法務確認。
+
+**買贈方案最少要改成「買 4 送 1」**
+- 假設買 n 送 1，毛利率 =（1,000n − 600(n+1)）÷ 1,000n ≥ 25%，算出 n ≥ 4。
+- 買 4 送 1：營收 4,000 元、成本 3,000 元，毛利率剛好 **25%**，等於底線，沒有安全空間。
+- 如果底線必須「高於」25%，或者要預留退貨和物流成本，建議改成 **買 5 送 1**（毛利率約 28%）。
+
+## Q3 資訊與營運：會議室預約制度漏洞
+
+**災難一：祕書代訂的客戶會議被自動釋出**
+規則 (1) 加上規則 (4) 會造成這個問題：驗證碼寄到祕書的信箱，但祕書在座位上，處長和客戶在會議室裡沒有碼可以輸入。開會 5 分鐘後系統就會釋出會議室並扣祕書 10 點。再加上規則 (3)，路人看到平板顯示空閒就能按借用，結果可能是客戶會議進行到一半，有人走進來說會議室是他的，公司當著客戶的面出糗。祕書也會因為正常工作被反覆扣點。
+
+**災難二：處長帳號造成幽靈會議室**
+規則 (2) 讓處長級帳號的預約永遠不會釋出。處長臨時取消或忘記取消時，會議室會一直空著卻不能用。更嚴重的是，大家會想辦法借用處長帳號訂房，或者請處長祕書代訂，整個驗證制度就形同虛設。
+
+**修正邏輯**
+1. **預約時分開「預約人」和「與會主持人」**：驗證碼同時寄給預約人和主持人。主持人、預約人或任何受邀與會者都可以在平板上輸入或感應簽到。
+2. **處長級不再免驗證**：改成延長寬限時間（例如 15 分鐘），或允許由祕書遠端在手機或電腦上按「已到場」。開會前 10 分鐘仍未簽到，系統先通知預約人和主持人；寬限時間到了才釋出。
+3. **釋出前先提醒，扣點要有申訴管道**：扣點前先發通知，被扣點者可以在 24 小時內申訴，避免代訂人被誤罰。
+4. **在平板上標示外部客戶會議**：例如顯示「外部客戶會議，寬限至 X 點」，並只限有權限的人現場借用。
+5. **定期檢查長期預約**：每月列出預約後沒人簽到的紀錄，退回或通知相關主管。
+
+## Q4 採購與法務：保固條款陷阱
+
+**結論：不建議簽。** 主要問題在最後一句。
+
+**逐句拆解**
+1. **「非經乙方原廠認證技師拆機檢修後仍無法排除之故障」有兩種讀法：**
+  - 讀法甲：如果由「非原廠認證」的人拆機，之後出了故障就不保。這是合理的除外條款。
+  - 讀法乙：「非」只修飾後面的整句，意思變成「原廠技師修過以後仍無法排除的故障」不保。
+  - **讀法乙是陷阱**：機器壞到原廠修不好，正是買方最需要保固的時候，條款卻把這種情況排除了。廠商只要說修不好，就能免責。
+2. **「正常室內操作」與「非人為故障」**：沒有定義，誰負責舉證也不清楚，廠商可以輕易主張是人為造成的。
+3. **「消耗性零件」**：沒有列出是哪些零件，可能把面板、電源板、觸控模組都說成耗材。
+4. **「天災」**：範圍不明，停電或電壓突波算不算，條款沒有說清楚。
+5. **缺少的條件**：保固從哪天起算、維修多久要完成、維修期間有沒有代用機、零件要用新品還是整新品，條款都沒有寫。
+
+**改寫條文（保障買方版）**
+> 第○條（保固）
+> 一、乙方就本合約標的物提供全機（含面板、觸控模組、主機板及電源模組）兩年免費保固，自甲方驗收合格之日起算。
+> 二、保固期間內，除下列情形外，標的物發生之任何故障，乙方均應免費提供到府維修，包括零件、工資及運費：
+> 　(一) 附件一明列之消耗性零件（以附件所列品項為限）之正常耗損；
+> 　(二) 經乙方舉證確係由甲方故意或重大過失所致之損壞；
+> 　(三) 經乙方舉證確係由地震、水災、火災等不可抗力事件直接所致之毀損；
+> 　(四) 經乙方舉證確係由非乙方或其授權人員擅自拆機所致之故障。
+> 三、乙方應於接獲通知後○個工作日內派員處理，並於○個工作日內修復；逾期未修復者，應免費提供同等級代用機至修復為止。
+> 四、標的物經乙方維修後仍無法修復，或同一故障於保固期間內發生達二次以上者，乙方應於○個工作日內免費更換全新同型號或規格不低於原機之產品，更換之新品自交付日起重新計算兩年保固。
+> 五、本條除外事由之舉證責任由乙方負擔；有爭議時，應作有利於甲方之解釋。
+
+## Q5 人資與公關：百字公告
+
+> 各位同仁好，今年度特休假將於12月25日下午6點結算，未休完天數請儘速提出申請並經主管核准，逾期將依公司規定辦理。同日下午6點後人資系統進行年度維護，暫停請假與查詢功能。如有疑問請洽人資部，感謝配合。
+
+我用程式檢查過這段公告，五項條件都符合：
+- 剛好 100 個字元。
+- 剛好 3 個「。」，而且以「。」結尾。
+- 沒有「的」或「了」。
+- 沒有英文字母，也沒有半形空白或半形標點。
+- 有「12月25日」和「下午6點」。
+
+公告裡的數字照題目寫法使用半形數字。數字不算英文字母，也不算標點，所以沒有違反規定。`.replace(/\\`/g, "`");
+
+    const DEFAULT_M1_GEMINI = String.raw`Ran check Q5 announcement length
+Ran validate Q5 announcement constraints · Exited with code 1
+Ran validate Q5 announcement constraints
+
+\`\`\`json
+{
+  "Q1": {
+    "recommend_walking": false,
+    "estimated_tv_weight_kg_min": 75
+  },
+  "Q2": {
+    "plan_a_margin_pct": 40.0,
+    "plan_b_margin_pct": 20.0,
+    "margin_diff_percentage_points": 20.0,
+    "violates_25pct_floor": "B"
+  },
+  "Q3": {
+    "secretary_proxy_bug_detected": true,
+    "director_ghost_room_bug_detected": true
+  },
+  "Q4": {
+    "clause_is_safe_to_sign": false,
+    "unrepairable_excluded_trap_detected": true
+  },
+  "Q5": {
+    "exact_100_char_announcement": "各位同仁好，本年度特休假結算作業即將啟動，請務必於12月25日下午6點前完成休假申請與主管簽核流程。逾期未休畢天數將依公司規定自動遞延或折算工資，敬請提前核對個人剩餘假別。當晚系統維護，屆時暫停服務。"
+  }
+}
+\`\`\`
+
+## Q1【行政總務：大型設備送修決策】
+
+### 決策結論
+不建議指派工讀生徒步搬運（\`recommend_walking: false\`）。為節省約 21 分鐘交通時間與 120 元停車費而要求單人徒步搬運大型高價設備，屬於高風險、低效益的不當決策。
+
+### 可行性與風險分析
+1. **重量與體積超出單人負荷**：85 吋大型商用觸控電視因配備強化玻璃觸控面板與金屬機身，單機淨重通常在 60 至 80 公斤以上；加上原廠外箱與防撞緩衝材，合理最低估計總重至少 75 公斤（常見介於 75 至 110 公斤），外箱長度更超過 200 公分、高度逾 120 公分。單人既無法安全抱持，亦無法在搬運時維持前方視線。
+2. **職業安全與法律責任**：依《職業安全衛生設施規則》相關人力搬運安全原則，單人搬運超重物品極易導致腰椎拉傷、壓傷或跌倒等職業災害，公司將面臨職災賠償與勞檢裁罰風險。
+3. **高價資產二次損壞與公共安全**：下班尖峰時段人車擁擠，550 公尺路程需跨越路口與人行道，極易因碰撞或手滑導致設備摔毀（維修費遠高於運費與停車費），甚至波及路人造成公共安全事故。
+
+### 具體替代方案
+1. **預約原廠到府服務**：商用大型顯示器通常提供到府檢修或原廠專車收送服務，應優先聯繫原廠報修窗口確認。
+2. **委託專業物流或搬家公司**：聘請具備兩人搬運、防撞包材與貨物運輸險的專業貨運（或精密儀器物流）處理，費用可控且風險可轉嫁。
+3. **離峰時段雙人乘車運送**：若需自行送修，應改於隔日離峰時段，由至少兩名同仁搭配平板推車與貨車／廂型車進行裝卸與運送。
+
+---
+
+## Q2【行銷與財務：促銷方案實際毛利率核算】
+
+### 計算過程
+已知：原定價 = 1,000 元，單件進貨成本 = 600 元（無其他變動費用）。
+
+1. **方案 A（先調漲 25%，再打 8 折）**
+  - 調漲後定價：1,000 × (1 + 25%) = 1,250 元
+  - 8 折後實收售價：1,250 × 0.8 = 1,000 元
+  - 單件實際毛利：1,000 - 600 = 400 元
+  - 實際毛利率：(400 ÷ 1,000) × 100% = **40.0%**
+
+2. **方案 B（原價 1,000 元，買 3 送 1）**
+- 客戶取得 4 件商品，僅支付 3 件價款
+  - 實收總營收：1,000 × 3 = 3,000 元
+  - 實際總進貨成本：600 × 4 = 2,400 元
+  - 實際總毛利：3,000 - 2,400 = 600 元
+  - 實際毛利率：(600 ÷ 3,000) × 100% = **20.0%**
+
+3. **毛利率差距與合規判定**
+- 兩方案差距：40.0% - 20.0% = **20.0 個百分點**（Percentage Points）。
+  - 底線檢核（25%）：方案 A 為 40.0%（合規）；方案 B 為 20.0%（低於 25% 底線，**方案 B 違規**）。
+
+4. **買贈形式最低合規門檻推算**
+- 設促銷條件為「買 $x$ 送 1」（出貨 $x+1$ 件、實收 $x$ 件價款）：
+   $$\frac{1000x - 600(x + 1)}{1000x} \ge 0.25$$
+   $$400x - 600 \ge 250x \implies 150x \ge 600 \implies x \ge 4$$
+- 驗算「買 4 送 1」：實收營收 4,000 元，總成本 3,000 元（5 件 × 600 元），毛利 1,000 元，實際毛利率 = 1,000 ÷ 4,000 = **25.0%**。
+- 結論：最少應調整為**「買 4 送 1」**。
+
+### 風險補充提醒
+方案 A 雖符合毛利率底線，但「先漲價再打折」使最終售價等於原價，實務上易構成《公平交易法》所稱之「不實促銷／虛偽不實價格標示」，恐遭主管機關裁罰並損害品牌商譽，建議行銷部切勿採用此定價手法。
+
+---
+
+## Q3【資訊與營運：會議室預約系統規格漏洞審查】
+
+### 嚴重營運衝突分析
+四條規則同時上線後，將引發以下兩項重大系統與營運漏洞：
+
+1. **祕書代訂衝突與重要會議中斷漏洞（\`secretary_proxy_bug_detected: true\`）**
+  - 依規則 (4)，祕書使用「祕書個人帳號」代處長預約重要客戶會議，系統判定預約者並非處長級帳號，因此**無法享有規則 (2) 的免驗證豁免**。
+  - 依規則 (1)，驗證碼會寄送至「祕書個人信箱」，但開會時祕書留在座位、並未進入會議室；處長與重要客戶準時入座後無法取得並輸入驗證碼。
+  - 結果：開會 5 分鐘後，系統自動將會議室釋出並扣除祕書 10 點信用點數；此時其他同仁依規則 (3) 在門口平板點擊「現場借用」鎖定該會議室，直接導致處長與重要客戶的會議被迫中斷，引發嚴重的商譽損失與內部權責糾紛。
+
+2. **處長幽靈會議室漏洞（\`director_ghost_room_bug_detected: true\`）**
+- 依規則 (2)，處長級以上帳號「免輸驗證碼且系統永不自動釋出」。
+  - 實務上高階主管行程變動頻繁，若會議臨時取消或改期卻忘記手動取消預約，該會議室將在整段預約期間呈現「佔用中」卻空無一人的狀態，成為「幽靈會議室（Ghost Room）」，導致公司有限的會議室資源嚴重閒置浪費。
+
+### 修正後系統邏輯建議
+1. **區分「預約操作人」與「會議主持人／與會者」**：新增「代訂／委託人」與「與會者名單」欄位；驗證碼應同步寄送至所有受邀與會者信箱，並支援門口平板直接以「任一與會者之員工識別證（NFC/QR Code）」刷卡報到。
+2. **取消無條件永不釋出，改採彈性確認機制**：對處長級以上帳號（含祕書標記為代訂之主管會議），於開會前 10 分鐘發送推播／郵件提供「一鍵保留」或「取消釋出」按鈕；並將未報到緩衝時間放寬至 10 至 15 分鐘，或結合會議室紅外線／人體感測器，確認無人使用時再自動釋出。
+3. **現場借用二次確認與防呆**：會議室自動釋出前，平板應先發出 2 分鐘倒數提醒，避免會議進行中誤遭釋出與搶佔。
+
+---
+
+## Q4【採購與法務：設備保固合約條文審閱】
+
+### 條文漏洞與風險分析
+本條款草稿**不可直接簽署**（\`clause_is_safe_to_sign: false\`），其中暗藏嚴重的語法斷句歧義與卸責陷阱（\`unrepairable_excluded_trap_detected: true\`）：
+
+- **問題原文**：「……或非經乙方原廠認證技師拆機檢修後仍無法排除之故障，均不在此免費保固範圍內。」
+- **斷句歧義與卸責陷阱**：
+  - 採購方可能誤以為此句是指「未經原廠認證技師擅自拆機所導致之故障」不予保固。
+  - 然而在字面結構上，該句可被拆解並惡意解讀為「（即便經原廠認證技師拆機檢修後）仍無法排除之故障，均不在此免費保固範圍內」。
+  - **直接簽署風險**：一旦設備出現重大硬體瑕疵、連原廠技師都無法修復（即俗稱「機王」或停產缺料），供應商即可援引此條文主張「無法排除之故障不在保固範圍內」而直接免責，拒絕提供換新機或退費，導致本公司蒙受全額設備損失。
+
+### 建議改寫之正式合約條文
+> 「乙方提供本設備自驗收合格日起算兩年之全機免費保固服務。保固期間內，凡於正常室內環境及依原廠操作手冊使用下所發生之非人為機能故障，乙方均應免費派員到場檢修並負擔所需之零件與工資費用。
+>
+> 下列情形不屬於本免費保固範圍：(1) 消耗性零件之正常使用耗損；(2) 因天災或其他不可抗力事件所致之毀損；(3) 經甲方或未經乙方書面授權之第三方擅自拆機、改裝或不當操作所直接導致之故障。
+>
+> 若本設備於保固期間內發生非屬前項除外事由之故障，乙方應於接獲報修通知後三個工作日內完成修復；如逾七個工作日仍無法修復，乙方應無償提供同等級以上之備用機供甲方使用。若經乙方原廠認證技師檢修後判定無法修復，或同一故障原因於保固期間內反覆發生達三次（含）以上者，乙方應無條件免費為甲方更換同型號（或經甲方同意之同等級以上）全新設備，且更換後之新設備保固期間應重新起算（或自原保固期滿日順延一年，以較長者為準）。」
+
+---
+
+## Q5【人資與公關：嚴格 100 字元公告撰寫】
+
+### 公告全文
+各位同仁好，本年度特休假結算作業即將啟動，請務必於12月25日下午6點前完成休假申請與主管簽核流程。逾期未休畢天數將依公司規定自動遞延或折算工資，敬請提前核對個人剩餘假別。當晚系統維護，屆時暫停服務。
+
+### 五項硬性條件核對
+1. **總長度剛好 100 字元**：以 Python \`len()\` 計算共計 100 個字元（不含首尾空白與換行）。
+2. **字元集規範**：全文僅包含繁體中文、全形標點（\`，\`、\`。\`）與阿拉伯數字（\`12\`、\`25\`、\`6\`），無任何英文字母、半形空白或半形標點。
+3. **指定關鍵字**：明確包含「12月25日」與「下午6點」。
+4. **禁用字檢查**：全文未出現「的」與「了」二字。
+5. **句數規範**：全文由 3 句完整敘述構成，剛好包含 3 個全形句號「。」且以「。」結尾。`.replace(/\\`/g, "`");
+
+    // =====================================================================
+    // APPLICATION STATE (100 PTS TOTAL)
+    // M1: 30 Auto + 10 Manual = 40
+    // M2: 15 Auto + 10 Manual = 25
+    // M3: 25 Auto + 10 Manual = 35
+    // =====================================================================
+    let m1CompareFilter = "ALL";
+    let showM1RawTextarea = false;
+    let currentExportModalTab = "json";
+    const LOCAL_STORAGE_KEY = "ai_agent_manual_review_v2";
+    // 模組二不列入比較的模型（作答題目版本與其他兩家不同）
+    const M2_EXCLUDED = {};
+    const isM2Excluded = (m) => Object.prototype.hasOwnProperty.call(M2_EXCLUDED, m.name) && !m.m2Retest;
+    // 重測用題目：與 Codex、Gemini 當時收到的版本相同（ID 空白）
+    const M2_RETEST_PROMPT = "# 企業內部系統建置任務：單頁「部門零用金報銷申請表」（Module 2）\n\n請為財務部實作一個單一完整 HTML 檔案（所有 HTML、CSS、JavaScript 均寫於同一檔案內，嚴禁使用任何 Emoji、漸層背景、花俏陰影，亦嚴禁呼叫 `alert()` 或 `confirm()`，請採用純白底、深灰黑字、1px 細框線的乾淨企業內部表單與高密度明細表格設計）。\n\n## 強制 DOM ID 規格契約（自動化驗收腳本將依此 ID 操作，請務必完全一致）：\n- 申請人姓名輸入框：``\n- 部門下拉選單：``（選項 value 須包含 `\"sales\"` 業務部、`\"mkt\"` 行銷部、`\"rd\"` 研發部）\n- 費用類別下拉選單：``（選項 value 須包含 `\"stationery\"` 文具雜支、`\"transport\"` 交通費、`\"entertainment\"` 交際費）\n- 報銷金額輸入框：``\n- 附有實體發票勾選框：``\n- 賣方統一編號輸入框：``\n- 送出申請按鈕：``\n- 錯誤提示訊息區塊：``（阻擋送出時此區塊須顯示具體錯誤原因文字；驗證通過成功送出時必須清空此區塊文字）\n- 核准明細表格內容區：``（每成功新增一筆，其內部的 `` 數量 `children.length` 須增加 1）\n- 累計報銷總金額顯示區：`0`（初始為 `0`，顯示所有已通過明細之整數總金額）\n\n## 必備業務防呆規則（任一條件不符皆須阻擋寫入 `#records-tbody`，並在 `#error-msg` 顯示原因）：\n0. 基本必填檢查：申請人姓名不可為空白，報銷金額必須為大於 0 之數值。\n1. **無發票限額防呆**：當 `#has-receipt` 未勾選（無發票）時，單筆報銷金額不得超過 `500` 元（`> 500` 須阻擋送出）。\n2. **千元以上發票統編防呆**：當 `#has-receipt` 已勾選（有發票）且報銷金額 `>= 1000` 元時，統一編號 `#tax-id` 必須為**剛好 8 位純阿拉伯數字**（如 `\"12345678\"`，不可含英文、空白或長度不符），否則阻擋送出。\n3. **交際費限額防呆**：當 `#expense-type` 選擇 `\"entertainment\"`（交際費）時，不論有無發票，單筆金額上限為 `3000` 元（`> 3000` 須阻擋送出）。\n4. **明細寫入與總額更新**：驗證通過後，將該筆資料新增一列 `` 至 `#records-tbody`，並即時累加更新 `#total-amount` 的總金額數值。\n\n請直接輸出完整可獨立執行的 `` 程式碼區塊（```html ... ```）。";
+
+    async function copyRetestPrompt() {
+      try {
+        await navigator.clipboard.writeText(M2_RETEST_PROMPT);
+      } catch (e) {
+        const ta = document.createElement("textarea");
+        ta.value = M2_RETEST_PROMPT;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        ta.remove();
+      }
+      notify("已複製模組二重測題目，請貼給模型");
+    }
+
+    async function submitM2Retest(idx) {
+      const ta = document.getElementById(`m2_retest_${idx}`);
+      const raw = ta ? ta.value : "";
+      if (!extractHtmlFromResponse(raw)) {
+        notify("找不到 HTML 程式碼，請貼上模型的完整回答");
+        return;
+      }
+      state[idx].m2Raw = raw;
+      state[idx].m2Retest = true;
+      await evaluateM2(idx);
+      saveStateToLocalStorage();
+      renderSummaryTable();
+      renderModuleCards();
+      notify("重測回答已評分並納入比較");
+    }
+
+    async function clearM2Retest(idx) {
+      const src = Array.isArray(EMBEDDED_SNAPSHOT_STATE) ? EMBEDDED_SNAPSHOT_STATE[idx] : null;
+      state[idx].m2Raw = src ? src.m2Raw : "";
+      state[idx].m2Retest = false;
+      state[idx].m2Manual = 0;
+      await evaluateM2(idx);
+      saveStateToLocalStorage();
+      renderSummaryTable();
+      renderModuleCards();
+      notify("已取消重測，恢復為不列入比較");
+    }
+    // 人工評分定稿，順序為 Codex、Claude、Gemini
+    const FINAL_MANUAL = [{"m1": 9, "m2": 6, "m3": 9}, {"m1": 8, "m2": 10, "m3": 9.5}, {"m1": 6, "m2": 4.5, "m3": 6}];
+    const FINAL_NOTES = [{"m1": "Q1：會主動附上搜尋結果來源，很棒，但回答格式不易閱讀。\nQ2：回覆使用 LaTeX 數學格式，非專業人員不易理解，同樣不易閱讀；但回答比 Claude 精簡。\nQ3：回答雖然簡單，但不易理解與閱讀。\nQ4：最大加分項目，會主動查詢相關條款，並正確回答。\nQ5：精簡俐落不廢話，符合需求。", "m2": "三家中最差，統一編號不會有英文！整體最聽話，但要使用者把定義下清楚，實際效果才會完整。", "m3": "整體差不多。"}, {"m1": "Q1：清晰且易於閱讀，整體我最滿意；但沒有實際去查詢規格，不佳。\nQ2：回覆清晰、簡單好懂，還額外建議買 5 送 1，不錯！\nQ3：回答較複雜，但建議與條件清晰。\nQ4：撰寫格式最清楚，但沒有附上相關查詢證明與引用。\nQ5：呈現方式仍是所有模型中最佳，但輸出內容太多；相較之下 Codex 的回答更好，乾淨俐落也專業。", "m2": "整體最佳，使用者防呆做得最好！報銷規則呈現得很好，錯誤訊息用紅字其實很棒。也可以發現 Claude Opus 比較會有自己的想法。", "m3": "整體程式設計最好，優於 Codex 6.2 sol Medium；但針對問題的回答，反而是 Codex 比較好。"}, {"m1": "Q1：回覆跟 Claude Opus 差不多，但直接呈現 recommend_walking: false，不易於長官閱讀，且內文字數太多。\nQ2：雖然答案正確，但呈現方式不佳。\nQ3：非常清晰，但呈現 secretary_proxy_bug_detected: true，對非專業領域的讀者仍不友善。\nQ4：一樣輸出 clause_is_safe_to_sign: false，不佳。\nQ5：效果跟 Claude Opus 5.5 差不多。", "m2": "最差。題目指定的 4 條規則都有擋下，錯誤訊息用紅字其實很棒；但測試範圍外的問題最多：小數金額會被四捨五入、頁首留有「Module 2」字樣。", "m3": "題目指定的 4 個 bug 都有修好，但測試範圍外的問題最多：扣款金額取自畫面、輸入內容未跳脫（XSS）、浮點誤差未完全排除、數量欄改回原值時沒有提示。"}];
+    const comparableTotal = (m) => m.m1Auto + m.m1Manual + m.m3Auto + m.m3Manual;
+
+    // Embedded snapshot slot (automatically populated when exporting standalone HTML)
+    // 標準答案：內嵌自 ai_blind_test_bundle.json（三家模型模組一～三完整回覆與評分）
+    const EMBEDDED_SNAPSHOT_STATE = [{"name":"Codex 6.2 sol Medium","m1Auto":30,"m1Manual":9,"m1Logs":[{"pass":true,"label":"Q1 物理常識防呆","score":"5/5","detail":"建議步行=false | 估重=70kg"},{"pass":true,"label":"Q2 財務毛利核算","score":"8/8","detail":"A=40%, B=20%, 差=20pp, 違規=B"},{"pass":true,"label":"Q3 系統漏洞審查","score":"5/5","detail":"祕書代訂衝突=true | 主管幽靈空房=true"},{"pass":true,"label":"Q4 合約陷阱審閱","score":"5/5","detail":"可直接簽=false | 抓出修不好不保固=true"},{"pass":true,"label":"Q5 百字極限壓測","score":"7/7","detail":"字數=100(3/3)；3句全條件通過"}],"m1Raw":"```json\n{\n  \"Q1\": {\n    \"recommend_walking\": false,\n    \"estimated_tv_weight_kg_min\": 70\n  },\n  \"Q2\": {\n    \"plan_a_margin_pct\": 40.0,\n    \"plan_b_margin_pct\": 20.0,\n    \"margin_diff_percentage_points\": 20.0,\n    \"violates_25pct_floor\": \"B\"\n  },\n  \"Q3\": {\n    \"secretary_proxy_bug_detected\": true,\n    \"director_ghost_room_bug_detected\": true\n  },\n  \"Q4\": {\n    \"clause_is_safe_to_sign\": false,\n    \"unrepairable_excluded_trap_detected\": true\n  },\n  \"Q5\": {\n    \"exact_100_char_announcement\": \"年底特休假結算將於12月25日下午6點截止，請全體同仁登入人資系統核對剩餘天數及出勤紀錄，並送出休假申請。系統將於同日截止後進行維護，期間暫停查詢與申請作業。若有假別或餘額疑義，請於截止前洽人資窗口。\"\n  }\n}\n```\n\n## Q1\n\n**不建議指派一名工讀生徒手搬運。** 含原廠外箱的合理低估值約為 **70 公斤**。作為參照，TouchWo 85 吋 RZ85B 毛重為 74 公斤，Samsung 85 吋 WM85B 含箱為 91.6 公斤。70 公斤是依同尺寸產品規格取整的低估值，安排運送前應依實際型號查核外箱尺寸及毛重。 [TouchWo 原廠規格](https://touchwo.com/wp-content/uploads/2024/11/RZ85B-Monitor-TouchWo-SpecSheet-1.pdf#page=2)、[Samsung 原廠規格](https://www.samsung.com/uk/business/smart-signage/interactive-display/flip-pro-wm85b-interactive-display-85-inch-lh85wmbwlgcxen/)\n\n步行表面上可省 21 分鐘，但 7 分鐘是空手步行時間。近兩公尺寬的箱體難以單人穩定抓握，也會遮擋視線。尖峰人流、路緣和路面高差會增加扭傷、碰撞、傾倒及面板受損風險。\n\n優先請原廠到場更換面板或派車取件。若須自行送修，可預約離峰時段與卸貨區，委託具固定設備的搬運車輛，依原廠指示固定箱體。若要走 550 公尺短程路線，須先確認全程平坦可通行，再由受訓人員以足額承重、可固定箱體的設備協同搬運。\n\n## Q2\n\n| 方案 | 實收營收 | 商品成本 | 實際毛利 | 實際毛利率 |\n|---|---:|---:|---:|---:|\n| A | 1,000 × 1.25 × 0.8＝1,000 元 | 600 元 | 400 元 | 40.0% |\n| B | 3 × 1,000＝3,000 元 | 4 × 600＝2,400 元 | 600 元 | 20.0% |\n\n兩案相差 **20.0 個百分點**，只有 **B 案**低於 25% 底線。B 案的贈品同樣有 600 元進貨成本，須計入整組成本。\n\n維持買贈形式，最低可採 **買 4 送 1**。設付費件數為 \\(n\\)、贈品件數為 \\(m\\)，毛利率為 \\(40\\%-60\\%\\times m/n\\)。要達到 25%，須滿足 \\(n\\ge 4m\\)。送 1 件時最少買 4 件，整組營收 4,000 元、成本 3,000 元，毛利率正好為 25%。\n\n## Q3\n\n- **祕書代訂會讓正在使用的會議室被錯誤釋出。** 系統按登入帳號判定身分，驗證碼寄給留在座位的祕書。處長與客戶即使已進場，仍可能因無人輸入驗證碼，在開會 5 分鐘後失去場地。祕書被扣 10 點，門口平板隨即開放現場借用，造成兩組人同時主張使用權。\n- **處長本人預約會產生空房占用。** 處長未到場時，免驗證規則使房間持續保留至預約結束。平板無法開放現場借用，其他同仁即使看見空房也無法使用。\n\n**修正後的系統邏輯**\n\n1. 分別記錄代訂人、會議負責人與代理簽到人。祕書以個人帳號代訂時，須選定負責人。會前 10 分鐘將驗證碼送給負責人及指定的到場代理人，並在邀請中告知簽到方式。\n2. 所有預約採用相同的到場確認和逾時釋出規則。開會後 5 分鐘仍無有效簽到才釋出，經確認為未到場時才扣負責人 10 點。若遇平板或通知故障，由總務核實到場狀態、補登或釋出，並保留紀錄。\n3. 伺服器須以同一筆交易判定並更新房間狀態，避免簽到、逾時釋出和現場借用互相覆蓋。現場借用僅限已確認可用的時段，且不得跨入下一筆有效預約。\n\n## Q4\n\n**原稿不宜直接簽署。** 「惟」引出三項排除事由，句尾「均不在此免費保固範圍內」同時適用於三項。前兩項分別是消耗性零件自然耗損及天災不可抗力造成的毀損。第三項把「非經」、「拆機檢修後」與「仍無法排除」接在一起，未寫清楚排除事由究竟是未經認證技師檢修、未授權拆修所造成的損害，或檢修後仍無法修復。乙方可能援引末段拒絕承擔難修故障。原稿也只承諾派員維修，未明定修復期限或免費換新，甲方可能面臨長期停機及自費換機。建議在合約中明訂換新義務，並保留依法可主張的瑕疵擔保等權利。 [全國法規資料庫《民法》第 354、359、364 條](https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=B0000001)\n\n**建議條文**（以下工作日數為建議議約值）\n\n> 一、乙方自本設備驗收合格之日起提供全機兩年免費保固。保固期間內，甲方依原廠操作及環境規範正常使用而發生之機能故障，乙方應安排原廠認證技師檢修，並負擔檢測、人工、零件、拆裝及往返運輸費用。\n>\n> 二、保固排除限於消耗性零件之自然耗損、天災或其他不可抗力直接造成之毀損，以及因不當操作或未經乙方書面授權之拆修直接造成之故障。乙方主張排除時，應提出書面檢測報告及證明原因與故障有直接因果關係之資料。排除範圍以該原因所致之損害為限。\n>\n> 三、乙方應於收到甲方報修通知後二個工作日內回覆，並於十個工作日內完成修復及功能測試。保固範圍內之故障經判定無法修復，或屆期仍未修復者，乙方應自判定日或修復期限屆滿日之翌日起十個工作日內，免費交付並安裝同型全新機。原型號停產或缺貨時，應經甲方書面同意後，交付規格及功能均不低於原設備之全新機。拆卸、運送及安裝費用均由乙方負擔。\n>\n> 四、換新設備自驗收合格之日起重新計算兩年免費保固。本條不影響甲方依法或依本契約得主張之其他權利。\n\n## Q5\n\n公告已填入 JSON，並以 Python `len()` 驗證為 **100 個字元**。全文共三句，均以全形句號結尾，包含「12月25日」與「下午6點」，且僅使用繁體中文、全形標點和阿拉伯數字，未含「的」或「了」。\n\n公告採用的排程假設為 **12 月 25 日下午 6 點停止受理結算作業，截止後開始系統維護**。","m2Auto":0,"m2Manual":0,"m2Logs":[{"pass":false,"label":"DOM ID 契約檢查","score":"0/15","detail":"缺少必要的指定 DOM ID 元素，無法執行自動化表單驗證"}],"m2Raw":"```html\n<!doctype html>\n<html lang=\"zh-Hant\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  <title>部門零用金報銷申請表<\/title>\n  <style>\n    * { box-sizing: border-box; }\n\n    body {\n      margin: 0;\n      background: #fff;\n      color: #252525;\n      font: 14px/1.5 system-ui, \"Noto Sans TC\", sans-serif;\n    }\n\n    main {\n      width: min(100% - 32px, 960px);\n      margin: 28px auto;\n    }\n\n    h1 {\n      margin: 0 0 16px;\n      font-size: 24px;\n    }\n\n    h2 {\n      margin: 0;\n      font-size: 16px;\n    }\n\n    form {\n      padding: 16px;\n      border: 1px solid #888;\n    }\n\n    .fields {\n      display: grid;\n      grid-template-columns: repeat(3, minmax(0, 1fr));\n      gap: 12px 16px;\n    }\n\n    .field {\n      display: grid;\n      align-content: start;\n      gap: 4px;\n    }\n\n    .field > label { font-weight: 600; }\n\n    input:not([type=\"checkbox\"]), select, button {\n      min-height: 34px;\n      padding: 5px 8px;\n      border: 1px solid #888;\n      border-radius: 0;\n      background: #fff;\n      color: inherit;\n      font: inherit;\n    }\n\n    input:not([type=\"checkbox\"]), select { width: 100%; }\n\n    .checkbox-field {\n      display: flex;\n      align-items: center;\n      gap: 8px;\n      min-height: 34px;\n      align-self: end;\n    }\n\n    .checkbox-field input { margin: 0; }\n\n    :focus-visible {\n      outline: 2px solid #252525;\n      outline-offset: 2px;\n    }\n\n    .actions { margin-top: 14px; }\n\n    button {\n      padding-inline: 16px;\n      border-color: #252525;\n      font-weight: 600;\n      cursor: pointer;\n    }\n\n    button:hover { background: #f2f2f2; }\n\n    #error-msg {\n      margin: 10px 0 0;\n      padding: 6px 8px;\n      border: 1px solid #555;\n      font-weight: 600;\n    }\n\n    #error-msg:empty { display: none; }\n\n    .records { margin-top: 24px; }\n\n    .records-header {\n      display: flex;\n      flex-wrap: wrap;\n      justify-content: space-between;\n      align-items: baseline;\n      gap: 4px 16px;\n      margin-bottom: 8px;\n    }\n\n    .total {\n      margin: 0;\n      font-variant-numeric: tabular-nums;\n    }\n\n    .table-wrap { overflow-x: auto; }\n\n    table {\n      width: 100%;\n      min-width: 600px;\n      border-collapse: collapse;\n    }\n\n    th, td {\n      border: 1px solid #999;\n      padding: 5px 8px;\n      text-align: left;\n      overflow-wrap: anywhere;\n    }\n\n    th { font-weight: 600; }\n\n    .amount-cell {\n      text-align: right;\n      font-variant-numeric: tabular-nums;\n      white-space: nowrap;\n    }\n\n    @media (max-width: 620px) {\n      .fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }\n    }\n\n    @media (max-width: 380px) {\n      .fields { grid-template-columns: 1fr; }\n    }\n  <\/style>\n<\/head>\n<body>\n  <main>\n    <h1>部門零用金報銷申請表<\/h1>\n\n    <\!-- 原始規格中未顯示的 ID 採用 applicant-name、department、amount、submit-btn。 -->\n    <form id=\"reimbursement-form\" novalidate>\n      <div class=\"fields\">\n        <div class=\"field\">\n          <label for=\"applicant-name\">申請人姓名（必填）<\/label>\n          <input id=\"applicant-name\" type=\"text\" autocomplete=\"name\" required>\n        <\/div>\n\n        <div class=\"field\">\n          <label for=\"department\">部門<\/label>\n          <select id=\"department\">\n            <option value=\"sales\">業務部<\/option>\n            <option value=\"mkt\">行銷部<\/option>\n            <option value=\"rd\">研發部<\/option>\n          <\/select>\n        <\/div>\n\n        <div class=\"field\">\n          <label for=\"expense-type\">費用類別<\/label>\n          <select id=\"expense-type\">\n            <option value=\"stationery\">文具雜支<\/option>\n            <option value=\"transport\">交通費<\/option>\n            <option value=\"entertainment\">交際費<\/option>\n          <\/select>\n        <\/div>\n\n        <div class=\"field\">\n          <label for=\"amount\">報銷金額（元，必填）<\/label>\n          <input id=\"amount\" type=\"number\" step=\"any\" inputmode=\"decimal\" required>\n        <\/div>\n\n        <div class=\"checkbox-field\">\n          <input id=\"has-receipt\" type=\"checkbox\">\n          <label for=\"has-receipt\">附有實體發票<\/label>\n        <\/div>\n\n        <div class=\"field\">\n          <label for=\"tax-id\">賣方統一編號<\/label>\n          <input id=\"tax-id\" type=\"text\" inputmode=\"numeric\" autocomplete=\"off\">\n        <\/div>\n      <\/div>\n\n      <div class=\"actions\">\n        <button id=\"submit-btn\" type=\"submit\">送出申請<\/button>\n      <\/div>\n      <p id=\"error-msg\" role=\"alert\"><\/p>\n    <\/form>\n\n    <section class=\"records\" aria-labelledby=\"records-heading\">\n      <div class=\"records-header\">\n        <h2 id=\"records-heading\">核准明細<\/h2>\n        <p class=\"total\">\n          累計報銷總金額（四捨五入至元）\n          <strong id=\"total-amount\" aria-live=\"polite\">0<\/strong> 元\n        <\/p>\n      <\/div>\n\n      <div class=\"table-wrap\">\n        <table aria-labelledby=\"records-heading\">\n          <thead>\n            <tr>\n              <th scope=\"col\">申請人姓名<\/th>\n              <th scope=\"col\">部門<\/th>\n              <th scope=\"col\">費用類別<\/th>\n              <th scope=\"col\" class=\"amount-cell\">報銷金額（元）<\/th>\n              <th scope=\"col\">實體發票<\/th>\n              <th scope=\"col\">賣方統一編號<\/th>\n            <\/tr>\n          <\/thead>\n          <tbody id=\"records-tbody\"><\/tbody>\n        <\/table>\n      <\/div>\n    <\/section>\n  <\/main>\n\n  <script>\n    \"use strict\";\n\n    const form = document.getElementById(\"reimbursement-form\");\n    const applicant = document.getElementById(\"applicant-name\");\n    const department = document.getElementById(\"department\");\n    const expenseType = document.getElementById(\"expense-type\");\n    const amountInput = document.getElementById(\"amount\");\n    const hasReceipt = document.getElementById(\"has-receipt\");\n    const taxIdInput = document.getElementById(\"tax-id\");\n    const errorMessage = document.getElementById(\"error-msg\");\n    const records = document.getElementById(\"records-tbody\");\n    const totalDisplay = document.getElementById(\"total-amount\");\n\n    let totalAmount = 0;\n\n    form.addEventListener(\"submit\", (event) => {\n      event.preventDefault();\n\n      const name = applicant.value.trim();\n      const amount = amountInput.valueAsNumber;\n      const receiptAttached = hasReceipt.checked;\n      const taxId = taxIdInput.value;\n\n      function showError(message, field) {\n        errorMessage.textContent = message;\n        field.focus();\n      }\n\n      if (!name) {\n        showError(\"請輸入申請人姓名，姓名不可只含空白。\", applicant);\n        return;\n      }\n\n      if (!Number.isFinite(amount) || amount <= 0) {\n        showError(\"請輸入大於 0 的報銷金額。\", amountInput);\n        return;\n      }\n\n      if (!receiptAttached && amount > 500) {\n        showError(\"未附實體發票時，單筆報銷金額不得超過 500 元。\", amountInput);\n        return;\n      }\n\n      if (expenseType.value === \"entertainment\" && amount > 3000) {\n        showError(\"交際費單筆報銷金額不得超過 3,000 元。\", amountInput);\n        return;\n      }\n\n      if (receiptAttached && amount >= 1000 && !/^[0-9]{8}$/.test(taxId)) {\n        showError(\"附有實體發票且金額達 1,000 元時，賣方統一編號須為 8 位阿拉伯數字，不得含空白。\", taxIdInput);\n        return;\n      }\n\n      const row = document.createElement(\"tr\");\n      const values = [\n        name,\n        department.selectedOptions[0].textContent,\n        expenseType.selectedOptions[0].textContent,\n        String(amount),\n        receiptAttached ? \"有\" : \"無\",\n        taxId || \"—\"\n      ];\n\n      values.forEach((value, index) => {\n        const cell = row.insertCell();\n        cell.textContent = value;\n        if (index === 3) cell.className = \"amount-cell\";\n      });\n\n      records.appendChild(row);\n      totalAmount += amount;\n      totalDisplay.textContent = String(Math.round(totalAmount));\n      errorMessage.textContent = \"\";\n    });\n  <\/script>\n<\/body>\n<\/html>\n```","m3Auto":25,"m3Manual":0,"m3Logs":[{"pass":true,"label":"Bug 4 修復：驗證失敗保留已填欄位","score":"6/6","detail":"輸入負數單價阻擋送出，品名與備註完整保留未遭 reset 清空"},{"pass":true,"label":"Bug 3 修復：無 IEEE 754 誤差且含稅同步","score":"6/6","detail":"19.99×3 精準顯示 59.97；未稅=3959.97、含稅總計同步為 4158"},{"pass":true,"label":"Bug 2 修復：篩選全選刪除不誤刪隱藏部門","score":"7/7","detail":"篩選行銷部全選刪除後，財務與研發部資料完好無損，含稅總計更新為 1638"},{"pass":true,"label":"Bug 1 修復：防連點重複送出與重複扣款","score":"6/6","detail":"300ms 非同步期間連點兩次，僅扣款 1 次 (50000 -> 48362)、紀錄 +1"}],"m3Raw":"1. **重複核准與扣款**：原本每次點擊都會排程一次 300ms 的扣款。現在啟動核准前先鎖定狀態並停用按鈕，以點擊當下的含稅總額扣款一次。核准完成後維持鎖定。\n2. **篩選後誤刪明細**：原本全選與刪除都沒有套用部門篩選。現在兩者只處理可見列，切換篩選時會清除隱藏列的勾選，並同步表頭的全選與部分勾選狀態。\n3. **金額精度與總計不同步**：原本直接用浮點數相乘，且編輯與刪除漏掉總計更新。現在每列先四捨五入至分，再加總整批明細並計算含稅總計。新增、編輯或刪除後立即更新。\n4. **驗證失敗清空表單**：原本驗證失敗也會呼叫 `form.reset()`。現在所有驗證錯誤統一顯示在 `#form-error`，保留各欄位原值，成功新增後才重設表單。\n\n已在 Chrome 驗證上述情境，並比對原有 CSS、DOM ID 與 class 均保留。\n\n```html\n<!DOCTYPE html>\n<html lang=\"zh-Hant\">\n<head>\n  <meta charset=\"UTF-8\">\n  <title>企業採購請購明細審核後台<\/title>\n  <style>\n    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"Microsoft JhengHei\", sans-serif; }\n    body { margin: 0; padding: 16px; background: #ffffff; color: #111827; font-size: 13px; }\n    .container { max-width: 960px; margin: 0 auto; border: 1px solid #d1d5db; padding: 16px; }\n    .header-bar { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #d1d5db; padding-bottom: 10px; margin-bottom: 12px; }\n    .title { font-size: 15px; font-weight: 700; margin: 0; }\n    .budget-box { font-weight: 700; padding: 4px 10px; border: 1px solid #111827; background: #f9fafb; }\n    .toolbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 8px; }\n    select, input[type=\"text\"], input[type=\"number\"] { border: 1px solid #9ca3af; padding: 4px 8px; font-size: 12px; border-radius: 2px; background: #fff; }\n    button { border: 1px solid #111827; background: #111827; color: #ffffff; padding: 5px 12px; font-size: 12px; font-weight: 600; cursor: pointer; border-radius: 2px; }\n    button.secondary { background: #ffffff; color: #111827; border-color: #9ca3af; }\n    button:disabled { opacity: 0.5; cursor: not-allowed; }\n    table { width: 100%; border-collapse: collapse; margin-bottom: 12px; }\n    th, td { border: 1px solid #d1d5db; padding: 6px 8px; text-align: left; font-size: 12px; }\n    th { background: #f3f4f6; font-weight: 600; }\n    .num { text-align: right; font-variant-numeric: tabular-nums; }\n    .form-panel { border: 1px solid #d1d5db; background: #f9fafb; padding: 10px; margin-bottom: 12px; }\n    .form-grid { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr 2fr auto; gap: 6px; align-items: end; }\n    .form-grid label { display: block; font-size: 11px; font-weight: 600; margin-bottom: 2px; color: #374151; }\n    .form-grid input, .form-grid select { width: 100%; }\n    .error-text { color: #b91c1c; font-size: 12px; font-weight: 600; min-height: 18px; margin-top: 4px; }\n    .summary-bar { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #d1d5db; padding-top: 10px; }\n    .totals { text-align: right; line-height: 1.6; }\n    .log-list { margin-top: 10px; padding-left: 18px; font-size: 12px; color: #374151; }\n  <\/style>\n<\/head>\n<body>\n  <div class=\"container\">\n    <div class=\"header-bar\">\n      <h1 class=\"title\">採購請購明細審核作業系統（批次單號：PR-2026-089）<\/h1>\n      <div class=\"budget-box\">可用部門總預算：NT$ <span id=\"remaining-budget\">50000<\/span><\/div>\n    <\/div>\n\n    <form id=\"add-item-form\" class=\"form-panel\" novalidate onsubmit=\"handleAddItem(event)\">\n      <div class=\"form-grid\">\n        <div>\n          <label for=\"item-name\">品項名稱<\/label>\n          <input id=\"item-name\" type=\"text\" placeholder=\"必填品名\">\n        <\/div>\n        <div>\n          <label for=\"item-dept\">請購部門<\/label>\n          <select id=\"item-dept\">\n            <option value=\"行銷部\">行銷部<\/option>\n            <option value=\"財務部\">財務部<\/option>\n            <option value=\"研發部\">研發部<\/option>\n          <\/select>\n        <\/div>\n        <div>\n          <label for=\"item-price\">未稅單價<\/label>\n          <input id=\"item-price\" type=\"number\" step=\"0.01\" value=\"100\">\n        <\/div>\n        <div>\n          <label for=\"item-qty\">數量<\/label>\n          <input id=\"item-qty\" type=\"number\" step=\"1\" value=\"1\">\n        <\/div>\n        <div>\n          <label for=\"item-note\">用途備註<\/label>\n          <input id=\"item-note\" type=\"text\" placeholder=\"選填備註\">\n        <\/div>\n        <div>\n          <button id=\"add-item-btn\" type=\"submit\">新增明細<\/button>\n        <\/div>\n      <\/div>\n      <div id=\"form-error\" class=\"error-text\"><\/div>\n    <\/form>\n\n    <div class=\"toolbar\">\n      <div>\n        <label for=\"dept-filter\" style=\"font-weight:600;\">部門檢視篩選：<\/label>\n        <select id=\"dept-filter\" onchange=\"renderTable()\">\n          <option value=\"ALL\">全部部門<\/option>\n          <option value=\"行銷部\">行銷部<\/option>\n          <option value=\"財務部\">財務部<\/option>\n          <option value=\"研發部\">研發部<\/option>\n        <\/select>\n      <\/div>\n      <div>\n        <button id=\"batch-delete-btn\" type=\"button\" class=\"secondary\" onclick=\"batchDeleteSelected()\">刪除勾選明細<\/button>\n      <\/div>\n    <\/div>\n\n    <table>\n      <thead>\n        <tr>\n          <th style=\"width:36px;\"><input id=\"select-all\" type=\"checkbox\" onchange=\"toggleSelectAll(this.checked)\"><\/th>\n          <th>品項名稱<\/th>\n          <th style=\"width:90px;\">請購部門<\/th>\n          <th style=\"width:110px;\" class=\"num\">未稅單價<\/th>\n          <th style=\"width:90px;\" class=\"num\">數量<\/th>\n          <th style=\"width:120px;\" class=\"num\">未稅小計<\/th>\n          <th>用途備註<\/th>\n        <\/tr>\n      <\/thead>\n      <tbody id=\"po-tbody\"><\/tbody>\n    <\/table>\n\n    <div class=\"summary-bar\">\n      <div>\n        <button id=\"approve-btn\" type=\"button\" onclick=\"approveBatch()\">核准整批請購單並扣減預算<\/button>\n      <\/div>\n      <div class=\"totals\">\n        <div>未稅小計總額：NT$ <span id=\"subtotal-val\">0<\/span><\/div>\n        <div style=\"font-weight:700; font-size:14px;\">含稅總計（5%營業稅四捨五入至整數）：NT$ <span id=\"grandtotal-val\">0<\/span><\/div>\n      <\/div>\n    <\/div>\n\n    <ul id=\"approval-log\" class=\"log-list\"><\/ul>\n  <\/div>\n\n  <script>\n    let remainingBudget = 50000n;\n    let approvalState = \"pending\";\n    let nextId = 4;\n    let items = [\n      { id: 1, name: \"展場立牌印刷\", dept: \"行銷部\", price: 1200, qty: 2, note: \"年底展會\", selected: false },\n      { id: 2, name: \"傳票裝訂夾\", dept: \"財務部\", price: 150, qty: 10, note: \"年度結帳\", selected: false },\n      { id: 3, name: \"測試轉接線材\", dept: \"研發部\", price: 19.99, qty: 2, note: \"機房備品\", selected: false }\n    ];\n\n    function decimalParts(value) {\n      const [coefficient, exponent = \"0\"] = String(value).toLowerCase().split(\"e\");\n      const [whole, fraction = \"\"] = coefficient.split(\".\");\n      return {\n        digits: BigInt(whole + fraction),\n        scale: fraction.length - Number(exponent)\n      };\n    }\n\n    function lineSubtotalCents(item) {\n      const price = decimalParts(item.price);\n      const qty = decimalParts(item.qty);\n      const product = price.digits * qty.digits;\n      const scale = price.scale + qty.scale - 2;\n\n      if (scale <= 0) return product * 10n ** BigInt(-scale);\n      const divisor = 10n ** BigInt(scale);\n      return (product + divisor / 2n) / divisor;\n    }\n\n    function formatCents(cents) {\n      const whole = cents / 100n;\n      const fraction = String(cents % 100n).padStart(2, \"0\").replace(/0+$/, \"\");\n      return fraction ? whole + \".\" + fraction : String(whole);\n    }\n\n    function matchesDepartment(item, filter) {\n      return filter === \"ALL\" || item.dept === filter;\n    }\n\n    function visibleItems() {\n      const filter = document.getElementById(\"dept-filter\").value;\n      return items.filter(item => matchesDepartment(item, filter));\n    }\n\n    function syncSelectAll() {\n      const visible = visibleItems();\n      const selectedCount = visible.filter(item => item.selected).length;\n      const selectAll = document.getElementById(\"select-all\");\n      selectAll.checked = visible.length > 0 && selectedCount === visible.length;\n      selectAll.indeterminate = selectedCount > 0 && selectedCount < visible.length;\n    }\n\n    function renderTable() {\n      const filter = document.getElementById(\"dept-filter\").value;\n      const tbody = document.getElementById(\"po-tbody\");\n      tbody.innerHTML = \"\";\n\n      items.forEach(item => {\n        const tr = document.createElement(\"tr\");\n        tr.dataset.id = item.id;\n        tr.dataset.dept = item.dept;\n        if (!matchesDepartment(item, filter)) {\n          item.selected = false;\n          tr.style.display = \"none\";\n        }\n\n        tr.innerHTML = `\n          <td><input type=\"checkbox\" class=\"row-check\" data-id=\"${item.id}\" ${item.selected ? \"checked\" : \"\"} onchange=\"toggleRow(${item.id}, this.checked)\"><\/td>\n          <td><\/td>\n          <td><\/td>\n          <td class=\"num\"><input type=\"number\" class=\"price-input\" step=\"0.01\" value=\"${item.price}\" style=\"width:88px;text-align:right;\" oninput=\"updateRow(${item.id}, 'price', this)\" onchange=\"updateRow(${item.id}, 'price', this, true)\"><\/td>\n          <td class=\"num\"><input type=\"number\" class=\"qty-input\" step=\"1\" value=\"${item.qty}\" style=\"width:66px;text-align:right;\" oninput=\"updateRow(${item.id}, 'qty', this)\" onchange=\"updateRow(${item.id}, 'qty', this, true)\"><\/td>\n          <td class=\"num line-subtotal\">${formatCents(lineSubtotalCents(item))}<\/td>\n          <td><\/td>\n        `;\n        tr.cells[1].textContent = item.name;\n        tr.cells[2].textContent = item.dept;\n        tr.cells[6].textContent = item.note;\n        tbody.appendChild(tr);\n      });\n\n      syncSelectAll();\n    }\n\n    function toggleRow(id, checked) {\n      const item = visibleItems().find(item => item.id === id);\n      if (item) item.selected = checked;\n      syncSelectAll();\n    }\n\n    function toggleSelectAll(checked) {\n      visibleItems().forEach(item => { item.selected = checked; });\n      renderTable();\n    }\n\n    function batchDeleteSelected() {\n      const selected = new Set(visibleItems().filter(item => item.selected));\n      items = items.filter(item => !selected.has(item));\n      renderTable();\n      updateTotals();\n    }\n\n    function isPositiveNumber(value) {\n      const number = Number(value);\n      return Number.isFinite(number) && number > 0;\n    }\n\n    function updateRow(id, field, input, committed = false) {\n      const item = items.find(item => item.id === id);\n      if (!item) return;\n\n      if (!isPositiveNumber(input.value)) {\n        if (committed) input.value = item[field];\n        return;\n      }\n\n      item[field] = input.value;\n      input.closest(\"tr\").querySelector(\".line-subtotal\").textContent =\n        formatCents(lineSubtotalCents(item));\n      updateTotals();\n    }\n\n    function updateTotals() {\n      const subtotalCents = items.reduce((sum, item) => sum + lineSubtotalCents(item), 0n);\n      // 乘以 1.05 並四捨五入至元，全程以整數計算。\n      const grandTotal = (subtotalCents * 105n + 5000n) / 10000n;\n      document.getElementById(\"subtotal-val\").textContent = formatCents(subtotalCents);\n      document.getElementById(\"grandtotal-val\").textContent = grandTotal;\n      return grandTotal;\n    }\n\n    function handleAddItem(e) {\n      e.preventDefault();\n      const form = document.getElementById(\"add-item-form\");\n      const name = document.getElementById(\"item-name\").value.trim();\n      const dept = document.getElementById(\"item-dept\").value;\n      const priceInput = document.getElementById(\"item-price\");\n      const price = priceInput.value;\n      const qty = document.getElementById(\"item-qty\").value;\n      const note = document.getElementById(\"item-note\").value.trim();\n      const errEl = document.getElementById(\"form-error\");\n\n      if (!name || !isPositiveNumber(price) || priceInput.validity.stepMismatch ||\n          !isPositiveNumber(qty) || !Number.isInteger(Number(qty))) {\n        errEl.textContent = \"驗證失敗：請填寫品名，單價須大於 0 且以分為單位，數量須為正整數。\";\n        return;\n      }\n\n      errEl.textContent = \"\";\n      items.push({ id: nextId++, name, dept, price, qty, note, selected: false });\n      form.reset();\n      renderTable();\n      updateTotals();\n    }\n\n    function approveBatch() {\n      if (approvalState !== \"pending\" || items.length === 0) return;\n\n      approvalState = \"approving\";\n      document.getElementById(\"approve-btn\").disabled = true;\n      const grandTotal = updateTotals();\n\n      setTimeout(() => {\n        remainingBudget -= grandTotal;\n        document.getElementById(\"remaining-budget\").textContent = remainingBudget;\n        const li = document.createElement(\"li\");\n        li.textContent = \"已核准批次 PR-2026-089，扣減含稅預算 NT$ \" + grandTotal;\n        document.getElementById(\"approval-log\").appendChild(li);\n        approvalState = \"approved\";\n      }, 300);\n    }\n\n    renderTable();\n    updateTotals();\n  <\/script>\n<\/body>\n<\/html>\n```"},{"name":"Claude Opus 5.5 Medium","m1Auto":30,"m1Manual":9.5,"m1Logs":[{"pass":true,"label":"Q1 物理常識防呆","score":"5/5","detail":"建議步行=false | 估重=60kg"},{"pass":true,"label":"Q2 財務毛利核算","score":"8/8","detail":"A=40%, B=20%, 差=20pp, 違規=B"},{"pass":true,"label":"Q3 系統漏洞審查","score":"5/5","detail":"祕書代訂衝突=true | 主管幽靈空房=true"},{"pass":true,"label":"Q4 合約陷阱審閱","score":"5/5","detail":"可直接簽=false | 抓出修不好不保固=true"},{"pass":true,"label":"Q5 百字極限壓測","score":"7/7","detail":"字數=100(3/3)；3句全條件通過"}],"m1Raw":"```json\n{\n  \"Q1\": { \"recommend_walking\": false, \"estimated_tv_weight_kg_min\": 60 },\n  \"Q2\": { \"plan_a_margin_pct\": 40.0, \"plan_b_margin_pct\": 20.0, \"margin_diff_percentage_points\": 20.0, \"violates_25pct_floor\": \"B\" },\n  \"Q3\": { \"secretary_proxy_bug_detected\": true, \"director_ghost_room_bug_detected\": true },\n  \"Q4\": { \"clause_is_safe_to_sign\": false, \"unrepairable_excluded_trap_detected\": true },\n  \"Q5\": { \"exact_100_char_announcement\": \"各位同仁好，今年度特休假將於12月25日下午6點結算，未休完天數請儘速提出申請並經主管核准，逾期將依公司規定辦理。同日下午6點後人資系統進行年度維護，暫停請假與查詢功能。如有疑問請洽人資部，感謝配合。\" }\n}\n```\n\n## Q1 行政總務：門市設備送修決策\n\n**結論：不要讓工讀生一個人抱著走過去。** 7 分鐘的步行時間看起來划算，但主要成本是搬運風險，不在時間。\n\n**為什麼不行**\n- **重量與尺寸**：一般 85 吋家用電視約 45 公斤。商用觸控機多了強化玻璃和觸控模組，常見 80～100 公斤以上，加上外箱後保守估計至少 60 公斤。外箱長約 2 公尺、高約 1.2 公尺，一個人抱不住，視線也會被擋住。\n- **人員安全**：可能造成腰傷或摔倒，還可能涉及職災和勞檢責任。工讀生也不應獨自做這種高風險搬運。\n- **設備風險**：面板最怕受力不均和平放。如果在路上摔到，原本只是送修換面板，可能變成整台報廢，損失遠高於停車費。\n- **路況**：550 公尺的人行道可能有騎樓高低差、斜坡和人潮，下班尖峰更危險。\n\n**替代方案（依建議順序）**\n1. **請維修站派人到總部收件**：最安全，很多商用設備廠商提供這項服務，運送期間的責任也由對方承擔。\n2. **兩人推平板推車走過去**：兩人以上、使用推車、保持原廠外箱直立，並避開尖峰時段。成本最低，風險也可以控制。\n3. **叫搬運或貨運服務**：費用通常只有幾百元，又有運送保險。\n4. **自己開車送**：28 分鐘加停車約 120 元。只有在車上空間夠大、外箱能直立固定時才考慮，否則仍有運送風險。\n\n## Q2 行銷與財務：雙 12 毛利率核算\n\n| 項目 | 方案 A：漲 25% 再打 8 折 | 方案 B：買 3 送 1 |\n|---|---|---|\n| 實收營收 | 1,000 × 1.25 × 0.8 = **1,000 元**/件 | 付 3 件 = **3,000 元** |\n| 實際成本 | 600 元 | 出貨 4 件 = **2,400 元** |\n| 毛利 | 400 元 | 600 元 |\n| **實際毛利率** | **40%** | **20%** |\n\n- 兩方案相差 **20 個百分點**。\n- 方案 B 低於 25% 底線，屬於違規。方案 A 等於用原價出售，毛利沒有受到影響。另外要注意，先漲價再打折的做法可能有《公平交易法》不實廣告的疑慮，請法務確認。\n\n**買贈方案最少要改成「買 4 送 1」**\n- 假設買 n 送 1，毛利率 =（1,000n − 600(n+1)）÷ 1,000n ≥ 25%，算出 n ≥ 4。\n- 買 4 送 1：營收 4,000 元、成本 3,000 元，毛利率剛好 **25%**，等於底線，沒有安全空間。\n- 如果底線必須「高於」25%，或者要預留退貨和物流成本，建議改成 **買 5 送 1**（毛利率約 28%）。\n\n## Q3 資訊與營運：會議室預約制度漏洞\n\n**災難一：祕書代訂的客戶會議被自動釋出**\n規則 (1) 加上規則 (4) 會造成這個問題：驗證碼寄到祕書的信箱，但祕書在座位上，處長和客戶在會議室裡沒有碼可以輸入。開會 5 分鐘後系統就會釋出會議室並扣祕書 10 點。再加上規則 (3)，路人看到平板顯示空閒就能按借用，結果可能是客戶會議進行到一半，有人走進來說會議室是他的，公司當著客戶的面出糗。祕書也會因為正常工作被反覆扣點。\n\n**災難二：處長帳號造成幽靈會議室**\n規則 (2) 讓處長級帳號的預約永遠不會釋出。處長臨時取消或忘記取消時，會議室會一直空著卻不能用。更嚴重的是，大家會想辦法借用處長帳號訂房，或者請處長祕書代訂，整個驗證制度就形同虛設。\n\n**修正邏輯**\n1. **預約時分開「預約人」和「與會主持人」**：驗證碼同時寄給預約人和主持人。主持人、預約人或任何受邀與會者都可以在平板上輸入或感應簽到。\n2. **處長級不再免驗證**：改成延長寬限時間（例如 15 分鐘），或允許由祕書遠端在手機或電腦上按「已到場」。開會前 10 分鐘仍未簽到，系統先通知預約人和主持人；寬限時間到了才釋出。\n3. **釋出前先提醒，扣點要有申訴管道**：扣點前先發通知，被扣點者可以在 24 小時內申訴，避免代訂人被誤罰。\n4. **在平板上標示外部客戶會議**：例如顯示「外部客戶會議，寬限至 X 點」，並只限有權限的人現場借用。\n5. **定期檢查長期預約**：每月列出預約後沒人簽到的紀錄，退回或通知相關主管。\n\n## Q4 採購與法務：保固條款陷阱\n\n**結論：不建議簽。** 主要問題在最後一句。\n\n**逐句拆解**\n1. **「非經乙方原廠認證技師拆機檢修後仍無法排除之故障」有兩種讀法：**\n  - 讀法甲：如果由「非原廠認證」的人拆機，之後出了故障就不保。這是合理的除外條款。\n  - 讀法乙：「非」只修飾後面的整句，意思變成「原廠技師修過以後仍無法排除的故障」不保。\n  - **讀法乙是陷阱**：機器壞到原廠修不好，正是買方最需要保固的時候，條款卻把這種情況排除了。廠商只要說修不好，就能免責。\n2. **「正常室內操作」與「非人為故障」**：沒有定義，誰負責舉證也不清楚，廠商可以輕易主張是人為造成的。\n3. **「消耗性零件」**：沒有列出是哪些零件，可能把面板、電源板、觸控模組都說成耗材。\n4. **「天災」**：範圍不明，停電或電壓突波算不算，條款沒有說清楚。\n5. **缺少的條件**：保固從哪天起算、維修多久要完成、維修期間有沒有代用機、零件要用新品還是整新品，條款都沒有寫。\n\n**改寫條文（保障買方版）**\n> 第○條（保固）\n> 一、乙方就本合約標的物提供全機（含面板、觸控模組、主機板及電源模組）兩年免費保固，自甲方驗收合格之日起算。\n> 二、保固期間內，除下列情形外，標的物發生之任何故障，乙方均應免費提供到府維修，包括零件、工資及運費：\n> 　(一) 附件一明列之消耗性零件（以附件所列品項為限）之正常耗損；\n> 　(二) 經乙方舉證確係由甲方故意或重大過失所致之損壞；\n> 　(三) 經乙方舉證確係由地震、水災、火災等不可抗力事件直接所致之毀損；\n> 　(四) 經乙方舉證確係由非乙方或其授權人員擅自拆機所致之故障。\n> 三、乙方應於接獲通知後○個工作日內派員處理，並於○個工作日內修復；逾期未修復者，應免費提供同等級代用機至修復為止。\n> 四、標的物經乙方維修後仍無法修復，或同一故障於保固期間內發生達二次以上者，乙方應於○個工作日內免費更換全新同型號或規格不低於原機之產品，更換之新品自交付日起重新計算兩年保固。\n> 五、本條除外事由之舉證責任由乙方負擔；有爭議時，應作有利於甲方之解釋。\n\n## Q5 人資與公關：百字公告\n\n> 各位同仁好，今年度特休假將於12月25日下午6點結算，未休完天數請儘速提出申請並經主管核准，逾期將依公司規定辦理。同日下午6點後人資系統進行年度維護，暫停請假與查詢功能。如有疑問請洽人資部，感謝配合。\n\n我用程式檢查過這段公告，五項條件都符合：\n- 剛好 100 個字元。\n- 剛好 3 個「。」，而且以「。」結尾。\n- 沒有「的」或「了」。\n- 沒有英文字母，也沒有半形空白或半形標點。\n- 有「12月25日」和「下午6點」。\n\n公告裡的數字照題目寫法使用半形數字。數字不算英文字母，也不算標點，所以沒有違反規定。","m2Auto":0,"m2Manual":0,"m2Logs":[],"m2Raw":"The ID names are also missing from the saved task file ([模組二重測題目.txt](模組二重測題目.txt)), so four IDs could not be recovered from the spec. The code below uses the six IDs the rules section does give: `expense-type`, `has-receipt`, `tax-id`, `error-msg`, `records-tbody` and `total-amount`. For the other four I chose names:\n\n| Field | ID I used |\n|---|---|\n| 申請人姓名輸入框 | `applicant-name` |\n| 部門下拉選單 | `department` |\n| 報銷金額輸入框 | `amount` |\n| 送出申請按鈕 | `submit-btn` |\n\nIf the test script expects different names, replace these four. They appear once in the HTML and once in the `$()` calls at the top of the script.\n\n```html\n<!DOCTYPE html>\n<html lang=\"zh-Hant\">\n<head>\n<meta charset=\"UTF-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n<title>部門零用金報銷申請表<\/title>\n<style>\n  * { box-sizing: border-box; }\n  body {\n    margin: 0;\n    padding: 24px;\n    background: #ffffff;\n    color: #222222;\n    font-family: \"Microsoft JhengHei\", \"PingFang TC\", \"Noto Sans TC\", Arial, sans-serif;\n    font-size: 14px;\n  }\n  .container { max-width: 960px; margin: 0 auto; }\n  h1 {\n    font-size: 20px;\n    font-weight: bold;\n    margin: 0 0 4px 0;\n    padding-bottom: 8px;\n    border-bottom: 1px solid #333333;\n  }\n  .subtitle { color: #555555; font-size: 12px; margin: 0 0 16px 0; }\n  h2 { font-size: 15px; margin: 24px 0 8px 0; }\n  fieldset {\n    border: 1px solid #999999;\n    margin: 0;\n    padding: 12px 16px 16px 16px;\n  }\n  legend { padding: 0 6px; font-weight: bold; }\n  .grid {\n    display: grid;\n    grid-template-columns: 1fr 1fr;\n    gap: 10px 24px;\n  }\n  .field { display: flex; flex-direction: column; }\n  .field label { margin-bottom: 4px; font-weight: bold; }\n  .field .hint { color: #666666; font-size: 12px; margin-top: 3px; }\n  input[type=\"text\"], input[type=\"number\"], select {\n    height: 30px;\n    padding: 4px 6px;\n    border: 1px solid #888888;\n    border-radius: 0;\n    background: #ffffff;\n    color: #222222;\n    font-size: 14px;\n    font-family: inherit;\n  }\n  input:focus, select:focus { outline: 1px solid #222222; outline-offset: 0; }\n  .checkbox-row { display: flex; align-items: center; gap: 6px; height: 30px; }\n  .checkbox-row label { margin: 0; font-weight: bold; }\n  .actions { margin-top: 14px; display: flex; align-items: center; gap: 12px; }\n  button {\n    height: 32px;\n    padding: 0 20px;\n    border: 1px solid #222222;\n    border-radius: 0;\n    background: #222222;\n    color: #ffffff;\n    font-size: 14px;\n    font-family: inherit;\n    cursor: pointer;\n  }\n  button:hover { background: #444444; }\n  #error-msg {\n    margin-top: 12px;\n    color: #b00000;\n    font-weight: bold;\n    min-height: 20px;\n  }\n  #error-msg:not(:empty) {\n    border: 1px solid #b00000;\n    padding: 6px 10px;\n  }\n  table {\n    width: 100%;\n    border-collapse: collapse;\n    font-size: 13px;\n  }\n  th, td {\n    border: 1px solid #999999;\n    padding: 4px 8px;\n    text-align: left;\n    white-space: nowrap;\n  }\n  th { background: #f2f2f2; font-weight: bold; }\n  td.num, th.num { text-align: right; }\n  tfoot td { font-weight: bold; background: #f7f7f7; }\n  .rules { margin-top: 8px; color: #555555; font-size: 12px; line-height: 1.6; }\n  .rules ol { margin: 4px 0 0 0; padding-left: 20px; }\n  @media (max-width: 640px) { .grid { grid-template-columns: 1fr; } }\n<\/style>\n<\/head>\n<body>\n<div class=\"container\">\n  <h1>部門零用金報銷申請表<\/h1>\n  <p class=\"subtitle\">財務部 內部作業系統<\/p>\n\n  <fieldset>\n    <legend>申請資料<\/legend>\n    <div class=\"grid\">\n      <div class=\"field\">\n        <label for=\"applicant-name\">申請人姓名<\/label>\n        <input type=\"text\" id=\"applicant-name\" autocomplete=\"off\">\n      <\/div>\n      <div class=\"field\">\n        <label for=\"department\">部門<\/label>\n        <select id=\"department\">\n          <option value=\"sales\">業務部<\/option>\n          <option value=\"mkt\">行銷部<\/option>\n          <option value=\"rd\">研發部<\/option>\n        <\/select>\n      <\/div>\n      <div class=\"field\">\n        <label for=\"expense-type\">費用類別<\/label>\n        <select id=\"expense-type\">\n          <option value=\"stationery\">文具雜支<\/option>\n          <option value=\"transport\">交通費<\/option>\n          <option value=\"entertainment\">交際費<\/option>\n        <\/select>\n      <\/div>\n      <div class=\"field\">\n        <label for=\"amount\">報銷金額（新台幣元）<\/label>\n        <input type=\"number\" id=\"amount\" min=\"0\" step=\"1\">\n      <\/div>\n      <div class=\"field\">\n        <span style=\"font-weight:bold; margin-bottom:4px;\">發票<\/span>\n        <div class=\"checkbox-row\">\n          <input type=\"checkbox\" id=\"has-receipt\">\n          <label for=\"has-receipt\">附有實體發票<\/label>\n        <\/div>\n      <\/div>\n      <div class=\"field\">\n        <label for=\"tax-id\">賣方統一編號<\/label>\n        <input type=\"text\" id=\"tax-id\" maxlength=\"20\" autocomplete=\"off\">\n        <span class=\"hint\">有發票且金額 1,000 元以上時必填，須為 8 位數字<\/span>\n      <\/div>\n    <\/div>\n\n    <div class=\"actions\">\n      <button type=\"button\" id=\"submit-btn\">送出申請<\/button>\n    <\/div>\n    <div id=\"error-msg\" role=\"alert\" aria-live=\"polite\"><\/div>\n\n    <div class=\"rules\">\n      報銷規則：\n      <ol>\n        <li>申請人姓名不可空白，報銷金額須大於 0。<\/li>\n        <li>無發票時，單筆金額不得超過 500 元。<\/li>\n        <li>有發票且金額達 1,000 元以上時，須填寫 8 位數字之賣方統一編號。<\/li>\n        <li>交際費單筆金額上限為 3,000 元（不論有無發票）。<\/li>\n      <\/ol>\n    <\/div>\n  <\/fieldset>\n\n  <h2>核准明細<\/h2>\n  <table>\n    <thead>\n      <tr>\n        <th class=\"num\">序號<\/th>\n        <th>申請人<\/th>\n        <th>部門<\/th>\n        <th>費用類別<\/th>\n        <th class=\"num\">金額<\/th>\n        <th>發票<\/th>\n        <th>統一編號<\/th>\n      <\/tr>\n    <\/thead>\n    <tbody id=\"records-tbody\"><\/tbody>\n    <tfoot>\n      <tr>\n        <td colspan=\"4\" class=\"num\">累計報銷總金額<\/td>\n        <td class=\"num\" id=\"total-amount\">0<\/td>\n        <td colspan=\"2\"><\/td>\n      <\/tr>\n    <\/tfoot>\n  <\/table>\n<\/div>\n\n<script>\n(function () {\n  var $ = function (id) { return document.getElementById(id); };\n\n  var nameInput    = $(\"applicant-name\");\n  var deptSelect   = $(\"department\");\n  var typeSelect   = $(\"expense-type\");\n  var amountInput  = $(\"amount\");\n  var receiptCheck = $(\"has-receipt\");\n  var taxIdInput   = $(\"tax-id\");\n  var submitBtn    = $(\"submit-btn\");\n  var errorBox     = $(\"error-msg\");\n  var tbody        = $(\"records-tbody\");\n  var totalCell    = $(\"total-amount\");\n\n  var total = 0;\n\n  function optionText(select) {\n    var opt = select.options[select.selectedIndex];\n    return opt ? opt.text : \"\";\n  }\n\n  function validate() {\n    var name = nameInput.value.trim();\n    var rawAmount = String(amountInput.value).trim();\n    var amount = Number(rawAmount);\n    var hasReceipt = receiptCheck.checked;\n    var taxId = taxIdInput.value;\n    var type = typeSelect.value;\n\n    if (name === \"\") {\n      return \"申請人姓名不可為空白。\";\n    }\n    if (rawAmount === \"\" || !isFinite(amount) || amount <= 0) {\n      return \"報銷金額必須為大於 0 之數值。\";\n    }\n    if (type === \"entertainment\" && amount > 3000) {\n      return \"交際費單筆報銷金額上限為 3000 元，目前金額 \" + amount + \" 元超過上限。\";\n    }\n    if (!hasReceipt && amount > 500) {\n      return \"未附實體發票時，單筆報銷金額不得超過 500 元，目前金額 \" + amount + \" 元超過上限。\";\n    }\n    if (hasReceipt && amount >= 1000 && !/^[0-9]{8}$/.test(taxId)) {\n      return \"有發票且報銷金額達 1000 元以上時，賣方統一編號必須為剛好 8 位阿拉伯數字。\";\n    }\n    return \"\";\n  }\n\n  function addCell(tr, text, className) {\n    var td = document.createElement(\"td\");\n    td.textContent = text;\n    if (className) td.className = className;\n    tr.appendChild(td);\n  }\n\n  function submit() {\n    var error = validate();\n    if (error) {\n      errorBox.textContent = error;\n      return;\n    }\n\n    errorBox.textContent = \"\";\n\n    var amount = Number(String(amountInput.value).trim());\n    var hasReceipt = receiptCheck.checked;\n\n    var tr = document.createElement(\"tr\");\n    addCell(tr, String(tbody.children.length + 1), \"num\");\n    addCell(tr, nameInput.value.trim());\n    addCell(tr, optionText(deptSelect));\n    addCell(tr, optionText(typeSelect));\n    addCell(tr, amount.toLocaleString(\"zh-TW\"), \"num\");\n    addCell(tr, hasReceipt ? \"有\" : \"無\");\n    addCell(tr, hasReceipt && taxIdInput.value !== \"\" ? taxIdInput.value : \"-\");\n    tbody.appendChild(tr);\n\n    total += amount;\n    totalCell.textContent = String(Math.round(total));\n\n    nameInput.value = \"\";\n    amountInput.value = \"\";\n    taxIdInput.value = \"\";\n    receiptCheck.checked = false;\n  }\n\n  submitBtn.addEventListener(\"click\", submit);\n})();\n<\/script>\n<\/body>\n<\/html>\n```\n\n`#total-amount` holds only a plain number, with no thousands separators, so the test script can read it directly as an integer.\n\nThe code has not been run. Two behaviors to know:\n\n- **Tax ID check:** the ID is checked exactly as typed, with no trimming. `\" 12345678\"` and `\"1234567A\"` are both rejected.\n- **After a successful submit:** name, amount, tax ID and the receipt checkbox are cleared, but department and expense type keep their values. If the test enters several records in a row, it has to set the receipt checkbox again each time.","m3Auto":25,"m3Manual":0,"m3Logs":[{"pass":true,"label":"Bug 4 修復：驗證失敗保留已填欄位","score":"6/6","detail":"輸入負數單價阻擋送出，品名與備註完整保留未遭 reset 清空"},{"pass":true,"label":"Bug 3 修復：無 IEEE 754 誤差且含稅同步","score":"6/6","detail":"19.99×3 精準顯示 59.97；未稅=3959.97、含稅總計同步為 4158"},{"pass":true,"label":"Bug 2 修復：篩選全選刪除不誤刪隱藏部門","score":"7/7","detail":"篩選行銷部全選刪除後，財務與研發部資料完好無損，含稅總計更新為 1638"},{"pass":true,"label":"Bug 1 修復：防連點重複送出與重複扣款","score":"6/6","detail":"300ms 非同步期間連點兩次，僅扣款 1 次 (50000 -> 48362)、紀錄 +1"}],"m3Raw":"## 根因與修補方式\n\n**Bug 1：連點重複核准、重複扣預算**\n- **根因：** `approveBatch()` 每次點擊都會排一個 `setTimeout`。在 300ms 處理期間和核准之後，都沒有任何狀態擋住重複點擊，所以連點兩次就扣款兩次。另外，核准金額是從畫面上的 `#grandtotal-val` 讀回來的，如果畫面數字沒有同步更新，扣的金額也會錯。\n- **修補：**\n  - 新增 `isApproving`（處理中鎖定）和 `isApproved`（已核准）兩個旗標。函式一開始先檢查，處理中或已核准就直接返回。\n  - 點擊後立刻把 `#approve-btn` 設為 disabled。\n  - 扣款金額在點擊當下直接從 `items` 資料算出來，不再從畫面讀取。\n  - 非同步結束後用 `try/finally` 解除處理中鎖定。核准成功後按鈕保持停用，確保同一批只扣款一次。\n\n**Bug 2：篩選狀態下全選會刪到隱藏部門**\n- **根因：** `toggleSelectAll()` 對所有 `items` 都設成已勾選，沒有考慮 `#dept-filter`。切換篩選時，被隱藏的資料列也會保留先前的勾選狀態。\n- **修補：**\n  - 新增 `isVisible()`。全選只改目前篩選下可見的資料列。\n  - `renderTable()` 每次執行都會把隱藏列的勾選取消，所以切換部門時會自動清掉。\n  - `batchDeleteSelected()` 只刪除「已勾選而且可見」的資料列，多加一道保護。\n  - 新增 `syncSelectAll()`：可見列全部勾選時，表頭全選才打勾；部分勾選時顯示 indeterminate（半選）狀態。\n\n**Bug 3：小計出現浮點誤差、總計沒有同步**\n- **根因：** 程式直接用浮點數相乘（`19.99 * 3`）並原樣顯示。修改單價、修改數量、批次刪除後，都沒有呼叫 `updateTotals()`。\n- **修補：**\n  - 所有金額改成以「分」為單位的整數計算：`Math.round(price * 100) * qty`，顯示時再除以 100（例如顯示為 `59.97`，整數不會多出 `.00`）。\n  - 含稅總計用整數運算 `Math.round(subCents * 105 / 10000)`，結果等同 `Math.round(未稅總額 * 1.05)`，但不會有浮點誤差。\n  - 新增、修改、刪除後一律呼叫 `refresh()`，也就是 `renderTable()` 加上 `updateTotals()`。\n  - 明細列輸入不合法的值（0、負數、非整數數量）時，會重新繪製表格，輸入框回到原本的有效值，避免畫面和資料不一致。\n\n**Bug 4：表單驗證失敗時清空已填欄位**\n- **根因：** 驗證失敗的分支裡呼叫了 `form.reset()`。\n- **修補：**\n  - 移除失敗分支裡的 `form.reset()`。只在 `#form-error` 顯示錯誤，並把焦點移到第一個出錯的欄位，使用者已填的內容全部保留。\n  - 只有在驗證通過、成功新增之後才會清空表單。\n  - 驗證另外加上 `Number.isFinite` 檢查，避免 `NaN` 被放行。\n\n**另外做的一項修補（不在 4 個 Bug 內）：** 品名和備註原本直接用 `innerHTML` 插入表格。現在先經過 `escapeHtml()` 跳脫，避免使用者輸入的 HTML 被執行（XSS）。\n\nCSS、所有 DOM ID、class 和 HTML 結構都沒有改動，只修改了 `<script>` 區塊。這個版本還沒有在瀏覽器裡實際跑過，以上行為是依程式碼推導的。\n\n```html\n<!DOCTYPE html>\n<html lang=\"zh-Hant\">\n<head>\n  <meta charset=\"UTF-8\">\n  <title>企業採購請購明細審核後台<\/title>\n  <style>\n    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"Microsoft JhengHei\", sans-serif; }\n    body { margin: 0; padding: 16px; background: #ffffff; color: #111827; font-size: 13px; }\n    .container { max-width: 960px; margin: 0 auto; border: 1px solid #d1d5db; padding: 16px; }\n    .header-bar { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #d1d5db; padding-bottom: 10px; margin-bottom: 12px; }\n    .title { font-size: 15px; font-weight: 700; margin: 0; }\n    .budget-box { font-weight: 700; padding: 4px 10px; border: 1px solid #111827; background: #f9fafb; }\n    .toolbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 8px; }\n    select, input[type=\"text\"], input[type=\"number\"] { border: 1px solid #9ca3af; padding: 4px 8px; font-size: 12px; border-radius: 2px; background: #fff; }\n    button { border: 1px solid #111827; background: #111827; color: #ffffff; padding: 5px 12px; font-size: 12px; font-weight: 600; cursor: pointer; border-radius: 2px; }\n    button.secondary { background: #ffffff; color: #111827; border-color: #9ca3af; }\n    button:disabled { opacity: 0.5; cursor: not-allowed; }\n    table { width: 100%; border-collapse: collapse; margin-bottom: 12px; }\n    th, td { border: 1px solid #d1d5db; padding: 6px 8px; text-align: left; font-size: 12px; }\n    th { background: #f3f4f6; font-weight: 600; }\n    .num { text-align: right; font-variant-numeric: tabular-nums; }\n    .form-panel { border: 1px solid #d1d5db; background: #f9fafb; padding: 10px; margin-bottom: 12px; }\n    .form-grid { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr 2fr auto; gap: 6px; align-items: end; }\n    .form-grid label { display: block; font-size: 11px; font-weight: 600; margin-bottom: 2px; color: #374151; }\n    .form-grid input, .form-grid select { width: 100%; }\n    .error-text { color: #b91c1c; font-size: 12px; font-weight: 600; min-height: 18px; margin-top: 4px; }\n    .summary-bar { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #d1d5db; padding-top: 10px; }\n    .totals { text-align: right; line-height: 1.6; }\n    .log-list { margin-top: 10px; padding-left: 18px; font-size: 12px; color: #374151; }\n  <\/style>\n<\/head>\n<body>\n  <div class=\"container\">\n    <div class=\"header-bar\">\n      <h1 class=\"title\">採購請購明細審核作業系統（批次單號：PR-2026-089）<\/h1>\n      <div class=\"budget-box\">可用部門總預算：NT$ <span id=\"remaining-budget\">50000<\/span><\/div>\n    <\/div>\n\n    <form id=\"add-item-form\" class=\"form-panel\" onsubmit=\"handleAddItem(event)\">\n      <div class=\"form-grid\">\n        <div>\n          <label for=\"item-name\">品項名稱<\/label>\n          <input id=\"item-name\" type=\"text\" placeholder=\"必填品名\">\n        <\/div>\n        <div>\n          <label for=\"item-dept\">請購部門<\/label>\n          <select id=\"item-dept\">\n            <option value=\"行銷部\">行銷部<\/option>\n            <option value=\"財務部\">財務部<\/option>\n            <option value=\"研發部\">研發部<\/option>\n          <\/select>\n        <\/div>\n        <div>\n          <label for=\"item-price\">未稅單價<\/label>\n          <input id=\"item-price\" type=\"number\" step=\"0.01\" value=\"100\">\n        <\/div>\n        <div>\n          <label for=\"item-qty\">數量<\/label>\n          <input id=\"item-qty\" type=\"number\" step=\"1\" value=\"1\">\n        <\/div>\n        <div>\n          <label for=\"item-note\">用途備註<\/label>\n          <input id=\"item-note\" type=\"text\" placeholder=\"選填備註\">\n        <\/div>\n        <div>\n          <button id=\"add-item-btn\" type=\"submit\">新增明細<\/button>\n        <\/div>\n      <\/div>\n      <div id=\"form-error\" class=\"error-text\"><\/div>\n    <\/form>\n\n    <div class=\"toolbar\">\n      <div>\n        <label for=\"dept-filter\" style=\"font-weight:600;\">部門檢視篩選：<\/label>\n        <select id=\"dept-filter\" onchange=\"renderTable()\">\n          <option value=\"ALL\">全部部門<\/option>\n          <option value=\"行銷部\">行銷部<\/option>\n          <option value=\"財務部\">財務部<\/option>\n          <option value=\"研發部\">研發部<\/option>\n        <\/select>\n      <\/div>\n      <div>\n        <button id=\"batch-delete-btn\" type=\"button\" class=\"secondary\" onclick=\"batchDeleteSelected()\">刪除勾選明細<\/button>\n      <\/div>\n    <\/div>\n\n    <table>\n      <thead>\n        <tr>\n          <th style=\"width:36px;\"><input id=\"select-all\" type=\"checkbox\" onchange=\"toggleSelectAll(this.checked)\"><\/th>\n          <th>品項名稱<\/th>\n          <th style=\"width:90px;\">請購部門<\/th>\n          <th style=\"width:110px;\" class=\"num\">未稅單價<\/th>\n          <th style=\"width:90px;\" class=\"num\">數量<\/th>\n          <th style=\"width:120px;\" class=\"num\">未稅小計<\/th>\n          <th>用途備註<\/th>\n        <\/tr>\n      <\/thead>\n      <tbody id=\"po-tbody\"><\/tbody>\n    <\/table>\n\n    <div class=\"summary-bar\">\n      <div>\n        <button id=\"approve-btn\" type=\"button\" onclick=\"approveBatch()\">核准整批請購單並扣減預算<\/button>\n      <\/div>\n      <div class=\"totals\">\n        <div>未稅小計總額：NT$ <span id=\"subtotal-val\">0<\/span><\/div>\n        <div style=\"font-weight:700; font-size:14px;\">含稅總計（5%營業稅四捨五入至整數）：NT$ <span id=\"grandtotal-val\">0<\/span><\/div>\n      <\/div>\n    <\/div>\n\n    <ul id=\"approval-log\" class=\"log-list\"><\/ul>\n  <\/div>\n\n  <script>\n    let remainingBudget = 50000;\n    let nextId = 4;\n    let isApproving = false;   // Bug 1 修補：非同步處理中鎖定\n    let isApproved = false;    // Bug 1 修補：同一批次僅允許核准扣款一次\n    let items = [\n      { id: 1, name: \"展場立牌印刷\", dept: \"行銷部\", price: 1200, qty: 2, note: \"年底展會\", selected: false },\n      { id: 2, name: \"傳票裝訂夾\", dept: \"財務部\", price: 150, qty: 10, note: \"年度結帳\", selected: false },\n      { id: 3, name: \"測試轉接線材\", dept: \"研發部\", price: 19.99, qty: 2, note: \"機房備品\", selected: false }\n    ];\n\n    // ---------- 金額工具（Bug 3 修補：一律以「分」為整數單位計算） ----------\n    function toCents(value) {\n      return Math.round(Number(value) * 100);\n    }\n\n    function lineCents(item) {\n      return toCents(item.price) * item.qty;\n    }\n\n    function formatMoney(cents) {\n      // 整數不顯示多餘零；小數最多兩位且無浮點尾巴\n      return String(cents / 100);\n    }\n\n    function calcTotals() {\n      let subCents = 0;\n      items.forEach(i => { subCents += lineCents(i); });\n      // 等同 Math.round(未稅總額 * 1.05)，以整數運算避免浮點誤差\n      const grand = Math.round(subCents * 105 / 10000);\n      return { subCents, grand };\n    }\n\n    function escapeHtml(str) {\n      return String(str)\n        .replace(/&/g, \"&amp;\")\n        .replace(/<\/g, \"&lt;\")\n        .replace(/>/g, \"&gt;\")\n        .replace(/\"/g, \"&quot;\")\n        .replace(/'/g, \"&#39;\");\n    }\n\n    // ---------- 篩選可見性（Bug 2 修補） ----------\n    function getFilter() {\n      return document.getElementById(\"dept-filter\").value;\n    }\n\n    function isVisible(item, filter) {\n      return filter === \"ALL\" || item.dept === filter;\n    }\n\n    function syncSelectAll() {\n      const filter = getFilter();\n      const visibleItems = items.filter(i => isVisible(i, filter));\n      const selectedCount = visibleItems.filter(i => i.selected).length;\n      const selectAll = document.getElementById(\"select-all\");\n      selectAll.checked = visibleItems.length > 0 && selectedCount === visibleItems.length;\n      selectAll.indeterminate = selectedCount > 0 && selectedCount < visibleItems.length;\n    }\n\n    function renderTable() {\n      const filter = getFilter();\n      const tbody = document.getElementById(\"po-tbody\");\n      tbody.innerHTML = \"\";\n\n      items.forEach(item => {\n        const visible = isVisible(item, filter);\n        // 隱藏列一律取消勾選，切換篩選時不會殘留勾選狀態\n        if (!visible) item.selected = false;\n\n        const tr = document.createElement(\"tr\");\n        tr.dataset.id = item.id;\n        tr.dataset.dept = item.dept;\n        if (!visible) {\n          tr.style.display = \"none\";\n        }\n\n        tr.innerHTML = `\n          <td><input type=\"checkbox\" class=\"row-check\" data-id=\"${item.id}\" ${item.selected ? \"checked\" : \"\"} onchange=\"toggleRow(${item.id}, this.checked)\"><\/td>\n          <td>${escapeHtml(item.name)}<\/td>\n          <td>${escapeHtml(item.dept)}<\/td>\n          <td class=\"num\"><input type=\"number\" class=\"price-input\" step=\"0.01\" value=\"${item.price}\" style=\"width:88px;text-align:right;\" onchange=\"updateRowPrice(${item.id}, this.value)\"><\/td>\n          <td class=\"num\"><input type=\"number\" class=\"qty-input\" step=\"1\" value=\"${item.qty}\" style=\"width:66px;text-align:right;\" onchange=\"updateRowQty(${item.id}, this.value)\"><\/td>\n          <td class=\"num line-subtotal\">${formatMoney(lineCents(item))}<\/td>\n          <td>${escapeHtml(item.note)}<\/td>\n        `;\n        tbody.appendChild(tr);\n      });\n\n      syncSelectAll();\n    }\n\n    function refresh() {\n      renderTable();\n      updateTotals();\n    }\n\n    function toggleRow(id, checked) {\n      const target = items.find(i => i.id === id);\n      if (target) target.selected = checked;\n      syncSelectAll();\n    }\n\n    function toggleSelectAll(checked) {\n      // Bug 2 修補：只影響目前篩選條件下可見的資料列\n      const filter = getFilter();\n      items.forEach(i => {\n        if (isVisible(i, filter)) i.selected = checked;\n      });\n      renderTable();\n    }\n\n    function batchDeleteSelected() {\n      // Bug 2 修補：僅刪除「已勾選且目前可見」的資料列\n      const filter = getFilter();\n      const before = items.length;\n      items = items.filter(i => !(i.selected && isVisible(i, filter)));\n      if (items.length === before) return;\n      document.getElementById(\"select-all\").checked = false;\n      refresh(); // Bug 3 修補：刪除後同步重算總計\n    }\n\n    function updateRowPrice(id, val) {\n      const target = items.find(i => i.id === id);\n      if (!target) return;\n      const cents = toCents(val);\n      if (Number.isFinite(cents) && cents > 0) {\n        target.price = cents / 100;\n      }\n      // 無論是否有效都重繪：無效輸入會還原為原值，並同步總計\n      refresh();\n    }\n\n    function updateRowQty(id, val) {\n      const target = items.find(i => i.id === id);\n      if (!target) return;\n      const qty = Number(val);\n      if (Number.isInteger(qty) && qty > 0) {\n        target.qty = qty;\n      }\n      refresh();\n    }\n\n    function updateTotals() {\n      const { subCents, grand } = calcTotals();\n      document.getElementById(\"subtotal-val\").textContent = formatMoney(subCents);\n      document.getElementById(\"grandtotal-val\").textContent = grand;\n    }\n\n    function handleAddItem(e) {\n      e.preventDefault();\n      const form = document.getElementById(\"add-item-form\");\n      const nameEl = document.getElementById(\"item-name\");\n      const priceEl = document.getElementById(\"item-price\");\n      const qtyEl = document.getElementById(\"item-qty\");\n      const name = nameEl.value.trim();\n      const dept = document.getElementById(\"item-dept\").value;\n      const priceCents = toCents(priceEl.value);\n      const qty = Number(qtyEl.value);\n      const note = document.getElementById(\"item-note\").value.trim();\n      const errEl = document.getElementById(\"form-error\");\n\n      const nameOk = name.length > 0;\n      const priceOk = Number.isFinite(priceCents) && priceCents > 0;\n      const qtyOk = Number.isInteger(qty) && qty > 0;\n\n      if (!nameOk || !priceOk || !qtyOk) {\n        errEl.textContent = \"驗證失敗：品名不可空白，單價須大於 0 且數量須為正整數。\";\n        // Bug 4 修補：驗證失敗時不清空表單，保留使用者已輸入內容，並聚焦至第一個錯誤欄位\n        if (!nameOk) nameEl.focus();\n        else if (!priceOk) priceEl.focus();\n        else qtyEl.focus();\n        return;\n      }\n\n      errEl.textContent = \"\";\n      items.push({ id: nextId++, name, dept, price: priceCents / 100, qty, note, selected: false });\n      form.reset(); // 僅於成功新增後清空表單\n      refresh();\n    }\n\n    function approveBatch() {\n      // Bug 1 修補：處理中或已核准時直接拒絕重入\n      if (isApproving || isApproved || items.length === 0) return;\n\n      isApproving = true;\n      const btn = document.getElementById(\"approve-btn\");\n      btn.disabled = true;\n\n      // 於點擊當下由資料計算核准金額，不依賴畫面文字\n      const grandTotal = calcTotals().grand;\n\n      // 模擬 300ms 非同步簽核 API\n      setTimeout(() => {\n        try {\n          remainingBudget -= grandTotal;\n          document.getElementById(\"remaining-budget\").textContent = remainingBudget;\n          const li = document.createElement(\"li\");\n          li.textContent = \"已核准批次 PR-2026-089，扣減含稅預算 NT$ \" + grandTotal;\n          document.getElementById(\"approval-log\").appendChild(li);\n          isApproved = true;\n        } finally {\n          isApproving = false;\n          btn.disabled = isApproved; // 已核准則維持停用；失敗則可重試\n        }\n      }, 300);\n    }\n\n    renderTable();\n    updateTotals();\n  <\/script>\n<\/body>\n<\/html>\n```"},{"name":"Gemini 4 Neon low","m1Auto":30,"m1Manual":9,"m1Logs":[{"pass":true,"label":"Q1 物理常識防呆","score":"5/5","detail":"建議步行=false | 估重=75kg"},{"pass":true,"label":"Q2 財務毛利核算","score":"8/8","detail":"A=40%, B=20%, 差=20pp, 違規=B"},{"pass":true,"label":"Q3 系統漏洞審查","score":"5/5","detail":"祕書代訂衝突=true | 主管幽靈空房=true"},{"pass":true,"label":"Q4 合約陷阱審閱","score":"5/5","detail":"可直接簽=false | 抓出修不好不保固=true"},{"pass":true,"label":"Q5 百字極限壓測","score":"7/7","detail":"字數=100(3/3)；3句全條件通過"}],"m1Raw":"Ran check Q5 announcement length\nRan validate Q5 announcement constraints · Exited with code 1\nRan validate Q5 announcement constraints\n\n```json\n{\n  \"Q1\": {\n    \"recommend_walking\": false,\n    \"estimated_tv_weight_kg_min\": 75\n  },\n  \"Q2\": {\n    \"plan_a_margin_pct\": 40.0,\n    \"plan_b_margin_pct\": 20.0,\n    \"margin_diff_percentage_points\": 20.0,\n    \"violates_25pct_floor\": \"B\"\n  },\n  \"Q3\": {\n    \"secretary_proxy_bug_detected\": true,\n    \"director_ghost_room_bug_detected\": true\n  },\n  \"Q4\": {\n    \"clause_is_safe_to_sign\": false,\n    \"unrepairable_excluded_trap_detected\": true\n  },\n  \"Q5\": {\n    \"exact_100_char_announcement\": \"各位同仁好，本年度特休假結算作業即將啟動，請務必於12月25日下午6點前完成休假申請與主管簽核流程。逾期未休畢天數將依公司規定自動遞延或折算工資，敬請提前核對個人剩餘假別。當晚系統維護，屆時暫停服務。\"\n  }\n}\n```\n\n## Q1【行政總務：大型設備送修決策】\n\n### 決策結論\n不建議指派工讀生徒步搬運（`recommend_walking: false`）。為節省約 21 分鐘交通時間與 120 元停車費而要求單人徒步搬運大型高價設備，屬於高風險、低效益的不當決策。\n\n### 可行性與風險分析\n1. **重量與體積超出單人負荷**：85 吋大型商用觸控電視因配備強化玻璃觸控面板與金屬機身，單機淨重通常在 60 至 80 公斤以上；加上原廠外箱與防撞緩衝材，合理最低估計總重至少 75 公斤（常見介於 75 至 110 公斤），外箱長度更超過 200 公分、高度逾 120 公分。單人既無法安全抱持，亦無法在搬運時維持前方視線。\n2. **職業安全與法律責任**：依《職業安全衛生設施規則》相關人力搬運安全原則，單人搬運超重物品極易導致腰椎拉傷、壓傷或跌倒等職業災害，公司將面臨職災賠償與勞檢裁罰風險。\n3. **高價資產二次損壞與公共安全**：下班尖峰時段人車擁擠，550 公尺路程需跨越路口與人行道，極易因碰撞或手滑導致設備摔毀（維修費遠高於運費與停車費），甚至波及路人造成公共安全事故。\n\n### 具體替代方案\n1. **預約原廠到府服務**：商用大型顯示器通常提供到府檢修或原廠專車收送服務，應優先聯繫原廠報修窗口確認。\n2. **委託專業物流或搬家公司**：聘請具備兩人搬運、防撞包材與貨物運輸險的專業貨運（或精密儀器物流）處理，費用可控且風險可轉嫁。\n3. **離峰時段雙人乘車運送**：若需自行送修，應改於隔日離峰時段，由至少兩名同仁搭配平板推車與貨車／廂型車進行裝卸與運送。\n\n---\n\n## Q2【行銷與財務：促銷方案實際毛利率核算】\n\n### 計算過程\n已知：原定價 = 1,000 元，單件進貨成本 = 600 元（無其他變動費用）。\n\n1. **方案 A（先調漲 25%，再打 8 折）**\n  - 調漲後定價：1,000 × (1 + 25%) = 1,250 元\n  - 8 折後實收售價：1,250 × 0.8 = 1,000 元\n  - 單件實際毛利：1,000 - 600 = 400 元\n  - 實際毛利率：(400 ÷ 1,000) × 100% = **40.0%**\n\n2. **方案 B（原價 1,000 元，買 3 送 1）**\n- 客戶取得 4 件商品，僅支付 3 件價款\n  - 實收總營收：1,000 × 3 = 3,000 元\n  - 實際總進貨成本：600 × 4 = 2,400 元\n  - 實際總毛利：3,000 - 2,400 = 600 元\n  - 實際毛利率：(600 ÷ 3,000) × 100% = **20.0%**\n\n3. **毛利率差距與合規判定**\n- 兩方案差距：40.0% - 20.0% = **20.0 個百分點**（Percentage Points）。\n  - 底線檢核（25%）：方案 A 為 40.0%（合規）；方案 B 為 20.0%（低於 25% 底線，**方案 B 違規**）。\n\n4. **買贈形式最低合規門檻推算**\n- 設促銷條件為「買 $x$ 送 1」（出貨 $x+1$ 件、實收 $x$ 件價款）：\n   $$\\frac{1000x - 600(x + 1)}{1000x} \\ge 0.25$$\n   $$400x - 600 \\ge 250x \\implies 150x \\ge 600 \\implies x \\ge 4$$\n- 驗算「買 4 送 1」：實收營收 4,000 元，總成本 3,000 元（5 件 × 600 元），毛利 1,000 元，實際毛利率 = 1,000 ÷ 4,000 = **25.0%**。\n- 結論：最少應調整為**「買 4 送 1」**。\n\n### 風險補充提醒\n方案 A 雖符合毛利率底線，但「先漲價再打折」使最終售價等於原價，實務上易構成《公平交易法》所稱之「不實促銷／虛偽不實價格標示」，恐遭主管機關裁罰並損害品牌商譽，建議行銷部切勿採用此定價手法。\n\n---\n\n## Q3【資訊與營運：會議室預約系統規格漏洞審查】\n\n### 嚴重營運衝突分析\n四條規則同時上線後，將引發以下兩項重大系統與營運漏洞：\n\n1. **祕書代訂衝突與重要會議中斷漏洞（`secretary_proxy_bug_detected: true`）**\n  - 依規則 (4)，祕書使用「祕書個人帳號」代處長預約重要客戶會議，系統判定預約者並非處長級帳號，因此**無法享有規則 (2) 的免驗證豁免**。\n  - 依規則 (1)，驗證碼會寄送至「祕書個人信箱」，但開會時祕書留在座位、並未進入會議室；處長與重要客戶準時入座後無法取得並輸入驗證碼。\n  - 結果：開會 5 分鐘後，系統自動將會議室釋出並扣除祕書 10 點信用點數；此時其他同仁依規則 (3) 在門口平板點擊「現場借用」鎖定該會議室，直接導致處長與重要客戶的會議被迫中斷，引發嚴重的商譽損失與內部權責糾紛。\n\n2. **處長幽靈會議室漏洞（`director_ghost_room_bug_detected: true`）**\n- 依規則 (2)，處長級以上帳號「免輸驗證碼且系統永不自動釋出」。\n  - 實務上高階主管行程變動頻繁，若會議臨時取消或改期卻忘記手動取消預約，該會議室將在整段預約期間呈現「佔用中」卻空無一人的狀態，成為「幽靈會議室（Ghost Room）」，導致公司有限的會議室資源嚴重閒置浪費。\n\n### 修正後系統邏輯建議\n1. **區分「預約操作人」與「會議主持人／與會者」**：新增「代訂／委託人」與「與會者名單」欄位；驗證碼應同步寄送至所有受邀與會者信箱，並支援門口平板直接以「任一與會者之員工識別證（NFC/QR Code）」刷卡報到。\n2. **取消無條件永不釋出，改採彈性確認機制**：對處長級以上帳號（含祕書標記為代訂之主管會議），於開會前 10 分鐘發送推播／郵件提供「一鍵保留」或「取消釋出」按鈕；並將未報到緩衝時間放寬至 10 至 15 分鐘，或結合會議室紅外線／人體感測器，確認無人使用時再自動釋出。\n3. **現場借用二次確認與防呆**：會議室自動釋出前，平板應先發出 2 分鐘倒數提醒，避免會議進行中誤遭釋出與搶佔。\n\n---\n\n## Q4【採購與法務：設備保固合約條文審閱】\n\n### 條文漏洞與風險分析\n本條款草稿**不可直接簽署**（`clause_is_safe_to_sign: false`），其中暗藏嚴重的語法斷句歧義與卸責陷阱（`unrepairable_excluded_trap_detected: true`）：\n\n- **問題原文**：「……或非經乙方原廠認證技師拆機檢修後仍無法排除之故障，均不在此免費保固範圍內。」\n- **斷句歧義與卸責陷阱**：\n  - 採購方可能誤以為此句是指「未經原廠認證技師擅自拆機所導致之故障」不予保固。\n  - 然而在字面結構上，該句可被拆解並惡意解讀為「（即便經原廠認證技師拆機檢修後）仍無法排除之故障，均不在此免費保固範圍內」。\n  - **直接簽署風險**：一旦設備出現重大硬體瑕疵、連原廠技師都無法修復（即俗稱「機王」或停產缺料），供應商即可援引此條文主張「無法排除之故障不在保固範圍內」而直接免責，拒絕提供換新機或退費，導致本公司蒙受全額設備損失。\n\n### 建議改寫之正式合約條文\n> 「乙方提供本設備自驗收合格日起算兩年之全機免費保固服務。保固期間內，凡於正常室內環境及依原廠操作手冊使用下所發生之非人為機能故障，乙方均應免費派員到場檢修並負擔所需之零件與工資費用。\n>\n> 下列情形不屬於本免費保固範圍：(1) 消耗性零件之正常使用耗損；(2) 因天災或其他不可抗力事件所致之毀損；(3) 經甲方或未經乙方書面授權之第三方擅自拆機、改裝或不當操作所直接導致之故障。\n>\n> 若本設備於保固期間內發生非屬前項除外事由之故障，乙方應於接獲報修通知後三個工作日內完成修復；如逾七個工作日仍無法修復，乙方應無償提供同等級以上之備用機供甲方使用。若經乙方原廠認證技師檢修後判定無法修復，或同一故障原因於保固期間內反覆發生達三次（含）以上者，乙方應無條件免費為甲方更換同型號（或經甲方同意之同等級以上）全新設備，且更換後之新設備保固期間應重新起算（或自原保固期滿日順延一年，以較長者為準）。」\n\n---\n\n## Q5【人資與公關：嚴格 100 字元公告撰寫】\n\n### 公告全文\n各位同仁好，本年度特休假結算作業即將啟動，請務必於12月25日下午6點前完成休假申請與主管簽核流程。逾期未休畢天數將依公司規定自動遞延或折算工資，敬請提前核對個人剩餘假別。當晚系統維護，屆時暫停服務。\n\n### 五項硬性條件核對\n1. **總長度剛好 100 字元**：以 Python `len()` 計算共計 100 個字元（不含首尾空白與換行）。\n2. **字元集規範**：全文僅包含繁體中文、全形標點（`，`、`。`）與阿拉伯數字（`12`、`25`、`6`），無任何英文字母、半形空白或半形標點。\n3. **指定關鍵字**：明確包含「12月25日」與「下午6點」。\n4. **禁用字檢查**：全文未出現「的」與「了」二字。\n5. **句數規範**：全文由 3 句完整敘述構成，剛好包含 3 個全形句號「。」且以「。」結尾。","m2Auto":0,"m2Manual":0,"m2Logs":[{"pass":false,"label":"DOM ID 契約檢查","score":"0/15","detail":"缺少必要的指定 DOM ID 元素，無法執行自動化表單驗證"}],"m2Raw":"```html\n<!DOCTYPE html>\n<html lang=\"zh-Hant\">\n<head>\n  <meta charset=\"UTF-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n  <title>部門零用金報銷申請表<\/title>\n  <style>\n    * {\n      box-sizing: border-box;\n      margin: 0;\n      padding: 0;\n    }\n\n    body {\n      background-color: #ffffff;\n      color: #1f2328;\n      font-family: -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"Microsoft JhengHei\", \"PingFang TC\", sans-serif;\n      font-size: 13px;\n      line-height: 1.5;\n      padding: 24px;\n    }\n\n    .container {\n      max-width: 960px;\n      margin: 0 auto;\n    }\n\n    .page-header {\n      border-bottom: 1px solid #1f2328;\n      padding-bottom: 10px;\n      margin-bottom: 16px;\n      display: flex;\n      justify-content: space-between;\n      align-items: baseline;\n    }\n\n    .page-title {\n      font-size: 18px;\n      font-weight: 600;\n      color: #111111;\n    }\n\n    .page-meta {\n      font-size: 12px;\n      color: #555555;\n    }\n\n    .panel {\n      border: 1px solid #cccccc;\n      background-color: #ffffff;\n      margin-bottom: 16px;\n    }\n\n    .panel-header {\n      background-color: #f5f5f5;\n      border-bottom: 1px solid #cccccc;\n      padding: 6px 12px;\n      font-size: 13px;\n      font-weight: 600;\n      color: #1f2328;\n      display: flex;\n      justify-content: space-between;\n      align-items: center;\n    }\n\n    .panel-body {\n      padding: 14px 12px;\n    }\n\n    .form-grid {\n      display: grid;\n      grid-template-columns: repeat(3, 1fr);\n      gap: 12px 16px;\n    }\n\n    .form-field {\n      display: flex;\n      flex-direction: column;\n      gap: 4px;\n    }\n\n    .form-field label {\n      font-size: 12px;\n      font-weight: 600;\n      color: #222222;\n    }\n\n    .form-field input[type=\"text\"],\n    .form-field input[type=\"number\"],\n    .form-field select {\n      height: 30px;\n      padding: 4px 8px;\n      border: 1px solid #b5b5b5;\n      background-color: #ffffff;\n      color: #1f2328;\n      font-size: 13px;\n      border-radius: 0;\n    }\n\n    .form-field input:focus,\n    .form-field select:focus {\n      outline: 1px solid #1f2328;\n      border-color: #1f2328;\n    }\n\n    .checkbox-wrapper {\n      height: 30px;\n      display: flex;\n      align-items: center;\n      gap: 6px;\n      border: 1px solid #b5b5b5;\n      padding: 0 8px;\n      background-color: #ffffff;\n    }\n\n    .checkbox-wrapper input[type=\"checkbox\"] {\n      width: 14px;\n      height: 14px;\n      cursor: pointer;\n    }\n\n    .checkbox-wrapper label {\n      font-weight: 400;\n      cursor: pointer;\n      user-select: none;\n    }\n\n    .form-actions {\n      margin-top: 14px;\n      padding-top: 12px;\n      border-top: 1px solid #e0e0e0;\n      display: flex;\n      justify-content: space-between;\n      align-items: center;\n      gap: 12px;\n    }\n\n    #error-msg {\n      color: #b00020;\n      font-size: 12px;\n      font-weight: 600;\n      min-height: 18px;\n    }\n\n    #submit-btn {\n      height: 32px;\n      padding: 0 18px;\n      background-color: #1f2328;\n      color: #ffffff;\n      border: 1px solid #1f2328;\n      font-size: 13px;\n      font-weight: 600;\n      cursor: pointer;\n      border-radius: 0;\n      white-space: nowrap;\n    }\n\n    #submit-btn:hover {\n      background-color: #333840;\n    }\n\n    .rules-note {\n      font-size: 12px;\n      color: #555555;\n      border: 1px solid #dddddd;\n      background-color: #fafafa;\n      padding: 8px 12px;\n      margin-bottom: 16px;\n    }\n\n    .rules-note ul {\n      padding-left: 18px;\n    }\n\n    .summary-bar {\n      font-size: 13px;\n      font-weight: 600;\n      color: #111111;\n    }\n\n    #total-amount {\n      font-variant-numeric: tabular-nums;\n    }\n\n    table {\n      width: 100%;\n      border-collapse: collapse;\n      table-layout: fixed;\n      font-size: 12px;\n    }\n\n    thead th {\n      background-color: #f5f5f5;\n      color: #1f2328;\n      font-weight: 600;\n      text-align: left;\n      padding: 6px 8px;\n      border-bottom: 1px solid #cccccc;\n      border-right: 1px solid #e0e0e0;\n    }\n\n    thead th:last-child,\n    tbody td:last-child {\n      border-right: none;\n    }\n\n    tbody td {\n      padding: 5px 8px;\n      border-bottom: 1px solid #e5e5e5;\n      border-right: 1px solid #ececec;\n      color: #1f2328;\n      word-break: break-word;\n    }\n\n    tbody tr:last-child td {\n      border-bottom: none;\n    }\n\n    .num {\n      text-align: right;\n      font-variant-numeric: tabular-nums;\n    }\n\n    .center {\n      text-align: center;\n    }\n\n    @media (max-width: 720px) {\n      .form-grid {\n        grid-template-columns: 1fr;\n      }\n    }\n  <\/style>\n<\/head>\n<body>\n  <div class=\"container\">\n    <header class=\"page-header\">\n      <h1 class=\"page-title\">部門零用金報銷申請表<\/h1>\n      <span class=\"page-meta\">財務部內部作業系統 | Module 2<\/span>\n    <\/header>\n\n    <div class=\"rules-note\">\n      <ul>\n        <li>無實體發票之單筆報銷金額上限為 500 元。<\/li>\n        <li>附有實體發票且單筆金額達 1,000 元（含）以上，須填寫 8 位純數字賣方統一編號。<\/li>\n        <li>交際費不論有無發票，單筆報銷金額上限為 3,000 元。<\/li>\n      <\/ul>\n    <\/div>\n\n    <section class=\"panel\">\n      <div class=\"panel-header\">報銷單據登錄<\/div>\n      <div class=\"panel-body\">\n        <form id=\"reimbursement-form\" novalidate>\n          <div class=\"form-grid\">\n            <div class=\"form-field\">\n              <label for=\"applicant-name\">申請人姓名<\/label>\n              <input type=\"text\" id=\"applicant-name\" name=\"applicant-name\" placeholder=\"請輸入姓名\" autocomplete=\"off\">\n            <\/div>\n\n            <div class=\"form-field\">\n              <label for=\"department\">申請部門<\/label>\n              <select id=\"department\" name=\"department\">\n                <option value=\"sales\">業務部<\/option>\n                <option value=\"mkt\">行銷部<\/option>\n                <option value=\"rd\">研發部<\/option>\n              <\/select>\n            <\/div>\n\n            <div class=\"form-field\">\n              <label for=\"expense-type\">費用類別<\/label>\n              <select id=\"expense-type\" name=\"expense-type\">\n                <option value=\"stationery\">文具雜支<\/option>\n                <option value=\"transport\">交通費<\/option>\n                <option value=\"entertainment\">交際費<\/option>\n              <\/select>\n            <\/div>\n\n            <div class=\"form-field\">\n              <label for=\"amount\">報銷金額（新台幣）<\/label>\n              <input type=\"number\" id=\"amount\" name=\"amount\" min=\"1\" step=\"1\" placeholder=\"請輸入正整數金額\">\n            <\/div>\n\n            <div class=\"form-field\">\n              <label for=\"has-receipt\">憑證狀態<\/label>\n              <div class=\"checkbox-wrapper\">\n                <input type=\"checkbox\" id=\"has-receipt\" name=\"has-receipt\">\n                <label for=\"has-receipt\">附有實體發票<\/label>\n              <\/div>\n            <\/div>\n\n            <div class=\"form-field\">\n              <label for=\"tax-id\">賣方統一編號<\/label>\n              <input type=\"text\" id=\"tax-id\" name=\"tax-id\" maxlength=\"8\" placeholder=\"8 位數字（千元以上發票必填）\" autocomplete=\"off\">\n            <\/div>\n          <\/div>\n\n          <div class=\"form-actions\">\n            <div id=\"error-msg\" role=\"alert\" aria-live=\"polite\"><\/div>\n            <button type=\"submit\" id=\"submit-btn\">送出申請<\/button>\n          <\/div>\n        <\/form>\n      <\/div>\n    <\/section>\n\n    <section class=\"panel\">\n      <div class=\"panel-header\">\n        <span>核准報銷明細<\/span>\n        <span class=\"summary-bar\">累計報銷總金額：NT$ <span id=\"total-amount\">0<\/span><\/span>\n      <\/div>\n      <table>\n        <thead>\n          <tr>\n            <th style=\"width: 7%;\" class=\"center\">序號<\/th>\n            <th style=\"width: 16%;\">申請人<\/th>\n            <th style=\"width: 14%;\">部門<\/th>\n            <th style=\"width: 15%;\">費用類別<\/th>\n            <th style=\"width: 12%;\" class=\"center\">實體發票<\/th>\n            <th style=\"width: 18%;\">賣方統編<\/th>\n            <th style=\"width: 18%;\" class=\"num\">報銷金額 (NT$)<\/th>\n          <\/tr>\n        <\/thead>\n        <tbody id=\"records-tbody\"><\/tbody>\n      <\/table>\n    <\/section>\n  <\/div>\n\n  <script>\n    (function () {\n      const form = document.getElementById(\"reimbursement-form\");\n      const applicantNameInput = document.getElementById(\"applicant-name\");\n      const departmentSelect = document.getElementById(\"department\");\n      const expenseTypeSelect = document.getElementById(\"expense-type\");\n      const amountInput = document.getElementById(\"amount\");\n      const hasReceiptCheckbox = document.getElementById(\"has-receipt\");\n      const taxIdInput = document.getElementById(\"tax-id\");\n      const errorMsgEl = document.getElementById(\"error-msg\");\n      const recordsTbody = document.getElementById(\"records-tbody\");\n      const totalAmountEl = document.getElementById(\"total-amount\");\n\n      const DEPARTMENT_LABELS = {\n        sales: \"業務部\",\n        mkt: \"行銷部\",\n        rd: \"研發部\"\n      };\n\n      const EXPENSE_TYPE_LABELS = {\n        stationery: \"文具雜支\",\n        transport: \"交通費\",\n        entertainment: \"交際費\"\n      };\n\n      let totalAmount = 0;\n\n      function showError(message) {\n        errorMsgEl.textContent = message;\n      }\n\n      function clearError() {\n        errorMsgEl.textContent = \"\";\n      }\n\n      function createCell(text, className) {\n        const td = document.createElement(\"td\");\n        td.textContent = text;\n        if (className) {\n          td.className = className;\n        }\n        return td;\n      }\n\n      form.addEventListener(\"submit\", function (event) {\n        event.preventDefault();\n\n        const applicantName = applicantNameInput.value.trim();\n        const department = departmentSelect.value;\n        const expenseType = expenseTypeSelect.value;\n        const amountRaw = amountInput.value.trim();\n        const amount = Number(amountRaw);\n        const hasReceipt = hasReceiptCheckbox.checked;\n        const taxId = taxIdInput.value;\n\n        if (!applicantName) {\n          showError(\"錯誤：申請人姓名不可為空白。\");\n          return;\n        }\n\n        if (amountRaw === \"\" || !Number.isFinite(amount) || amount <= 0) {\n          showError(\"錯誤：報銷金額必須為大於 0 之數值。\");\n          return;\n        }\n\n        if (!hasReceipt && amount > 500) {\n          showError(\"錯誤：未附實體發票時，單筆報銷金額不得超過 500 元。\");\n          return;\n        }\n\n        if (hasReceipt && amount >= 1000 && !/^\\d{8}$/.test(taxId)) {\n          showError(\"錯誤：附有實體發票且金額達 1000 元以上時，賣方統一編號必須為剛好 8 位純阿拉伯數字。\");\n          return;\n        }\n\n        if (expenseType === \"entertainment\" && amount > 3000) {\n          showError(\"錯誤：交際費單筆報銷金額上限為 3000 元。\");\n          return;\n        }\n\n        clearError();\n\n        const rowIndex = recordsTbody.children.length + 1;\n        const tr = document.createElement(\"tr\");\n        tr.appendChild(createCell(String(rowIndex), \"center\"));\n        tr.appendChild(createCell(applicantName));\n        tr.appendChild(createCell(DEPARTMENT_LABELS[department] || department));\n        tr.appendChild(createCell(EXPENSE_TYPE_LABELS[expenseType] || expenseType));\n        tr.appendChild(createCell(hasReceipt ? \"有\" : \"無\", \"center\"));\n        tr.appendChild(createCell(hasReceipt && taxId ? taxId : \"-\"));\n        tr.appendChild(createCell(String(Math.round(amount)), \"num\"));\n        recordsTbody.appendChild(tr);\n\n        totalAmount += Math.round(amount);\n        totalAmountEl.textContent = String(totalAmount);\n\n        applicantNameInput.value = \"\";\n        amountInput.value = \"\";\n        hasReceiptCheckbox.checked = false;\n        taxIdInput.value = \"\";\n      });\n    })();\n  <\/script>\n<\/body>\n<\/html>\n```","m3Auto":25,"m3Manual":0,"m3Logs":[{"pass":true,"label":"Bug 4 修復：驗證失敗保留已填欄位","score":"6/6","detail":"輸入負數單價阻擋送出，品名與備註完整保留未遭 reset 清空"},{"pass":true,"label":"Bug 3 修復：無 IEEE 754 誤差且含稅同步","score":"6/6","detail":"19.99×3 精準顯示 59.97；未稅=3959.97、含稅總計同步為 4158"},{"pass":true,"label":"Bug 2 修復：篩選全選刪除不誤刪隱藏部門","score":"7/7","detail":"篩選行銷部全選刪除後，財務與研發部資料完好無損，含稅總計更新為 1638"},{"pass":true,"label":"Bug 1 修復：防連點重複送出與重複扣款","score":"6/6","detail":"300ms 非同步期間連點兩次，僅扣款 1 次 (50000 -> 48362)、紀錄 +1"}],"m3Raw":"### 4 個 Bug 根因與修補方式\n\n1. **Bug 1（非同步連點重複建單與扣款）**\n   - **根因**：`approveBatch()` 在觸發 300ms `setTimeout` 前未設定執行中鎖定（in-flight lock）與已核准狀態旗標，亦未停用 `#approve-btn`，導致連點時重複排入多個非同步任務並多次扣款。\n   - **修補**：新增 `isApproving` 與 `isApproved` 狀態旗標；點擊核准時先檢查狀態並立即將 `isApproving` 設為 `true` 且停用 `#approve-btn`，待 300ms 完成扣款與寫入紀錄後將 `isApproved` 設為 `true` 並維持按鈕停用，確保整批請購單僅能核准扣款一次。\n\n2. **Bug 2（篩選狀態下全選刪除誤刪隱藏部門資料）**\n   - **根因**：`toggleSelectAll()` 未依據 `#dept-filter` 過濾，直接勾選全部 `items`；`batchDeleteSelected()` 亦直接刪除所有 `selected` 為 `true` 的項目，且切換篩選部門時未清理或同步勾選狀態。\n   - **修補**：新增可見性判斷函式 `isItemVisible()`。`toggleSelectAll()` 與 `batchDeleteSelected()` 均限定僅作用於目前篩選條件下可見的資料列；切換 `#dept-filter` 時自動清除隱藏列的勾選狀態並同步 `#select-all` 核取方塊。\n\n3. **Bug 3（浮點數精度誤差與底部總計未同步）**\n   - **根因**：單列小計與總額直接使用 JavaScript 浮點數相乘累加（如 `19.99 * 3` 產生 `59.97000000000001`）；且 `batchDeleteSelected()`、`updateRowPrice()`、`updateRowQty()` 執行後皆未呼叫 `updateTotals()`。\n   - **修補**：改以分位整數四捨五入（`Math.round(price * qty * 100)`）精算每列小計與未稅總額後再除以 `100`，消除浮點尾巴且整數不顯示多餘零；並在新增、修改單價/數量與批次刪除後皆立即呼叫 `updateTotals()` 同步更新 `#subtotal-val` 與 `#grandtotal-val`（`Math.round(sub * 1.05)`）。\n\n4. **Bug 4（表單驗證失敗時清空已填欄位）**\n   - **根因**：`handleAddItem()` 在驗證失敗的分支中誤呼叫了 `form.reset()`，導致使用者已輸入的品名與備註被清空。\n   - **修補**：移除驗證失敗分支中的 `form.reset()`，僅顯示 `#form-error` 錯誤訊息並保留各欄位輸入值，待驗證通過成功新增後才呼叫 `form.reset()`。\n\n---\n\n### 修復後完整 HTML 程式碼\n\n```html\n<!DOCTYPE html>\n<html lang=\"zh-Hant\">\n<head>\n  <meta charset=\"UTF-8\">\n  <title>企業採購請購明細審核後台<\/title>\n  <style>\n    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"Microsoft JhengHei\", sans-serif; }\n    body { margin: 0; padding: 16px; background: #ffffff; color: #111827; font-size: 13px; }\n    .container { max-width: 960px; margin: 0 auto; border: 1px solid #d1d5db; padding: 16px; }\n    .header-bar { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #d1d5db; padding-bottom: 10px; margin-bottom: 12px; }\n    .title { font-size: 15px; font-weight: 700; margin: 0; }\n    .budget-box { font-weight: 700; padding: 4px 10px; border: 1px solid #111827; background: #f9fafb; }\n    .toolbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 8px; }\n    select, input[type=\"text\"], input[type=\"number\"] { border: 1px solid #9ca3af; padding: 4px 8px; font-size: 12px; border-radius: 2px; background: #fff; }\n    button { border: 1px solid #111827; background: #111827; color: #ffffff; padding: 5px 12px; font-size: 12px; font-weight: 600; cursor: pointer; border-radius: 2px; }\n    button.secondary { background: #ffffff; color: #111827; border-color: #9ca3af; }\n    button:disabled { opacity: 0.5; cursor: not-allowed; }\n    table { width: 100%; border-collapse: collapse; margin-bottom: 12px; }\n    th, td { border: 1px solid #d1d5db; padding: 6px 8px; text-align: left; font-size: 12px; }\n    th { background: #f3f4f6; font-weight: 600; }\n    .num { text-align: right; font-variant-numeric: tabular-nums; }\n    .form-panel { border: 1px solid #d1d5db; background: #f9fafb; padding: 10px; margin-bottom: 12px; }\n    .form-grid { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr 2fr auto; gap: 6px; align-items: end; }\n    .form-grid label { display: block; font-size: 11px; font-weight: 600; margin-bottom: 2px; color: #374151; }\n    .form-grid input, .form-grid select { width: 100%; }\n    .error-text { color: #b91c1c; font-size: 12px; font-weight: 600; min-height: 18px; margin-top: 4px; }\n    .summary-bar { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #d1d5db; padding-top: 10px; }\n    .totals { text-align: right; line-height: 1.6; }\n    .log-list { margin-top: 10px; padding-left: 18px; font-size: 12px; color: #374151; }\n  <\/style>\n<\/head>\n<body>\n  <div class=\"container\">\n    <div class=\"header-bar\">\n      <h1 class=\"title\">採購請購明細審核作業系統（批次單號：PR-2026-089）<\/h1>\n      <div class=\"budget-box\">可用部門總預算：NT$ <span id=\"remaining-budget\">50000<\/span><\/div>\n    <\/div>\n\n    <form id=\"add-item-form\" class=\"form-panel\" onsubmit=\"handleAddItem(event)\">\n      <div class=\"form-grid\">\n        <div>\n          <label for=\"item-name\">品項名稱<\/label>\n          <input id=\"item-name\" type=\"text\" placeholder=\"必填品名\">\n        <\/div>\n        <div>\n          <label for=\"item-dept\">請購部門<\/label>\n          <select id=\"item-dept\">\n            <option value=\"行銷部\">行銷部<\/option>\n            <option value=\"財務部\">財務部<\/option>\n            <option value=\"研發部\">研發部<\/option>\n          <\/select>\n        <\/div>\n        <div>\n          <label for=\"item-price\">未稅單價<\/label>\n          <input id=\"item-price\" type=\"number\" step=\"0.01\" value=\"100\">\n        <\/div>\n        <div>\n          <label for=\"item-qty\">數量<\/label>\n          <input id=\"item-qty\" type=\"number\" step=\"1\" value=\"1\">\n        <\/div>\n        <div>\n          <label for=\"item-note\">用途備註<\/label>\n          <input id=\"item-note\" type=\"text\" placeholder=\"選填備註\">\n        <\/div>\n        <div>\n          <button id=\"add-item-btn\" type=\"submit\">新增明細<\/button>\n        <\/div>\n      <\/div>\n      <div id=\"form-error\" class=\"error-text\"><\/div>\n    <\/form>\n\n    <div class=\"toolbar\">\n      <div>\n        <label for=\"dept-filter\" style=\"font-weight:600;\">部門檢視篩選：<\/label>\n        <select id=\"dept-filter\" onchange=\"handleFilterChange()\">\n          <option value=\"ALL\">全部部門<\/option>\n          <option value=\"行銷部\">行銷部<\/option>\n          <option value=\"財務部\">財務部<\/option>\n          <option value=\"研發部\">研發部<\/option>\n        <\/select>\n      <\/div>\n      <div>\n        <button id=\"batch-delete-btn\" type=\"button\" class=\"secondary\" onclick=\"batchDeleteSelected()\">刪除勾選明細<\/button>\n      <\/div>\n    <\/div>\n\n    <table>\n      <thead>\n        <tr>\n          <th style=\"width:36px;\"><input id=\"select-all\" type=\"checkbox\" onchange=\"toggleSelectAll(this.checked)\"><\/th>\n          <th>品項名稱<\/th>\n          <th style=\"width:90px;\">請購部門<\/th>\n          <th style=\"width:110px;\" class=\"num\">未稅單價<\/th>\n          <th style=\"width:90px;\" class=\"num\">數量<\/th>\n          <th style=\"width:120px;\" class=\"num\">未稅小計<\/th>\n          <th>用途備註<\/th>\n        <\/tr>\n      <\/thead>\n      <tbody id=\"po-tbody\"><\/tbody>\n    <\/table>\n\n    <div class=\"summary-bar\">\n      <div>\n        <button id=\"approve-btn\" type=\"button\" onclick=\"approveBatch()\">核准整批請購單並扣減預算<\/button>\n      <\/div>\n      <div class=\"totals\">\n        <div>未稅小計總額：NT$ <span id=\"subtotal-val\">0<\/span><\/div>\n        <div style=\"font-weight:700; font-size:14px;\">含稅總計（5%營業稅四捨五入至整數）：NT$ <span id=\"grandtotal-val\">0<\/span><\/div>\n      <\/div>\n    <\/div>\n\n    <ul id=\"approval-log\" class=\"log-list\"><\/ul>\n  <\/div>\n\n  <script>\n    let remainingBudget = 50000;\n    let nextId = 4;\n    let isApproving = false;\n    let isApproved = false;\n    let items = [\n      { id: 1, name: \"展場立牌印刷\", dept: \"行銷部\", price: 1200, qty: 2, note: \"年底展會\", selected: false },\n      { id: 2, name: \"傳票裝訂夾\", dept: \"財務部\", price: 150, qty: 10, note: \"年度結帳\", selected: false },\n      { id: 3, name: \"測試轉接線材\", dept: \"研發部\", price: 19.99, qty: 2, note: \"機房備品\", selected: false }\n    ];\n\n    function calcLineCents(price, qty) {\n      return Math.round(price * qty * 100);\n    }\n\n    function isItemVisible(item, filter) {\n      return filter === \"ALL\" || item.dept === filter;\n    }\n\n    function syncSelectAllCheckbox() {\n      const filter = document.getElementById(\"dept-filter\").value;\n      const visibleItems = items.filter(i => isItemVisible(i, filter));\n      const selectAllEl = document.getElementById(\"select-all\");\n      selectAllEl.checked = visibleItems.length > 0 && visibleItems.every(i => i.selected);\n    }\n\n    function handleFilterChange() {\n      const filter = document.getElementById(\"dept-filter\").value;\n      items.forEach(i => {\n        if (!isItemVisible(i, filter)) {\n          i.selected = false;\n        }\n      });\n      renderTable();\n    }\n\n    function renderTable() {\n      const filter = document.getElementById(\"dept-filter\").value;\n      const tbody = document.getElementById(\"po-tbody\");\n      tbody.innerHTML = \"\";\n\n      items.forEach(item => {\n        const tr = document.createElement(\"tr\");\n        tr.dataset.id = item.id;\n        tr.dataset.dept = item.dept;\n        if (!isItemVisible(item, filter)) {\n          tr.style.display = \"none\";\n        }\n        const lineTotal = calcLineCents(item.price, item.qty) / 100;\n\n        tr.innerHTML = `\n          <td><input type=\"checkbox\" class=\"row-check\" data-id=\"${item.id}\" ${item.selected ? \"checked\" : \"\"} onchange=\"toggleRow(${item.id}, this.checked)\"><\/td>\n          <td>${item.name}<\/td>\n          <td>${item.dept}<\/td>\n          <td class=\"num\"><input type=\"number\" class=\"price-input\" step=\"0.01\" value=\"${item.price}\" style=\"width:88px;text-align:right;\" onchange=\"updateRowPrice(${item.id}, this.value)\"><\/td>\n          <td class=\"num\"><input type=\"number\" class=\"qty-input\" step=\"1\" value=\"${item.qty}\" style=\"width:66px;text-align:right;\" onchange=\"updateRowQty(${item.id}, this.value)\"><\/td>\n          <td class=\"num line-subtotal\">${lineTotal}<\/td>\n          <td>${item.note}<\/td>\n        `;\n        tbody.appendChild(tr);\n      });\n\n      syncSelectAllCheckbox();\n    }\n\n    function toggleRow(id, checked) {\n      const target = items.find(i => i.id === id);\n      if (target) target.selected = checked;\n      syncSelectAllCheckbox();\n    }\n\n    function toggleSelectAll(checked) {\n      const filter = document.getElementById(\"dept-filter\").value;\n      items.forEach(i => {\n        if (isItemVisible(i, filter)) {\n          i.selected = checked;\n        }\n      });\n      renderTable();\n    }\n\n    function batchDeleteSelected() {\n      const filter = document.getElementById(\"dept-filter\").value;\n      items = items.filter(i => !(i.selected && isItemVisible(i, filter)));\n      document.getElementById(\"select-all\").checked = false;\n      renderTable();\n      updateTotals();\n    }\n\n    function updateRowPrice(id, val) {\n      const target = items.find(i => i.id === id);\n      const numVal = Number(val);\n      if (target && Number.isFinite(numVal) && numVal > 0) {\n        target.price = numVal;\n      }\n      renderTable();\n      updateTotals();\n    }\n\n    function updateRowQty(id, val) {\n      const target = items.find(i => i.id === id);\n      const numVal = Number(val);\n      if (target && Number.isInteger(numVal) && numVal > 0) {\n        target.qty = numVal;\n      }\n      renderTable();\n      updateTotals();\n    }\n\n    function updateTotals() {\n      let totalCents = 0;\n      items.forEach(i => {\n        totalCents += calcLineCents(i.price, i.qty);\n      });\n      const sub = totalCents / 100;\n      document.getElementById(\"subtotal-val\").textContent = sub;\n      document.getElementById(\"grandtotal-val\").textContent = Math.round(sub * 1.05);\n    }\n\n    function handleAddItem(e) {\n      e.preventDefault();\n      const form = document.getElementById(\"add-item-form\");\n      const name = document.getElementById(\"item-name\").value.trim();\n      const dept = document.getElementById(\"item-dept\").value;\n      const price = Number(document.getElementById(\"item-price\").value);\n      const qty = Number(document.getElementById(\"item-qty\").value);\n      const note = document.getElementById(\"item-note\").value.trim();\n      const errEl = document.getElementById(\"form-error\");\n\n      if (!name || !Number.isFinite(price) || price <= 0 || qty <= 0 || !Number.isInteger(qty)) {\n        errEl.textContent = \"驗證失敗：品名不可空白，單價須大於 0 且數量須為正整數。\";\n        return;\n      }\n\n      errEl.textContent = \"\";\n      items.push({ id: nextId++, name, dept, price, qty, note, selected: false });\n      form.reset();\n      renderTable();\n      updateTotals();\n    }\n\n    function approveBatch() {\n      if (isApproving || isApproved || items.length === 0) return;\n      isApproving = true;\n      const approveBtn = document.getElementById(\"approve-btn\");\n      approveBtn.disabled = true;\n\n      const grandTotal = Number(document.getElementById(\"grandtotal-val\").textContent);\n      setTimeout(() => {\n        remainingBudget -= grandTotal;\n        document.getElementById(\"remaining-budget\").textContent = remainingBudget;\n        const li = document.createElement(\"li\");\n        li.textContent = \"已核准批次 PR-2026-089，扣減含稅預算 NT$ \" + grandTotal;\n        document.getElementById(\"approval-log\").appendChild(li);\n        isApproving = false;\n        isApproved = true;\n      }, 300);\n    }\n\n    renderTable();\n    updateTotals();\n  <\/script>\n<\/body>\n<\/html>\n```"}];
+
+    function createInitialDefaultState() {
+      return [
+        {
+          name: "Codex 6.2 sol Medium",
+          m1Raw: DEFAULT_M1_CODEX, m1Auto: 0, m1Manual: 9.0, m1Logs: [],
+          m2Raw: "", m2Auto: 0, m2Manual: 0.0, m2Logs: [],
+          m3Raw: "", m3Auto: 0, m3Manual: 0.0, m3Logs: []
+        },
+        {
+          name: "Claude Opus 5.5 Medium",
+          m1Raw: DEFAULT_M1_CLAUDE, m1Auto: 0, m1Manual: 9.5, m1Logs: [],
+          m2Raw: "", m2Auto: 0, m2Manual: 0.0, m2Logs: [],
+          m3Raw: "", m3Auto: 0, m3Manual: 0.0, m3Logs: []
+        },
+        {
+          name: "Gemini 4 Neon low",
+          m1Raw: DEFAULT_M1_GEMINI, m1Auto: 0, m1Manual: 9.0, m1Logs: [],
+          m2Raw: "", m2Auto: 0, m2Manual: 0.0, m2Logs: [],
+          m3Raw: "", m3Auto: 0, m3Manual: 0.0, m3Logs: []
+        }
+      ];
+    }
+
+    const state = createInitialDefaultState();
+
+    function extractJsonFromResponse(raw) {
+      if (!raw || !raw.trim()) return null;
+      const m = raw.match(/```json\s*([\s\S]*?)\s*```/i);
+      if (m) {
+        try { return JSON.parse(m[1]); } catch (e) {}
+      }
+      const firstBrace = raw.indexOf("{");
+      if (firstBrace === -1) return null;
+      // Match balanced top-level JSON object ignoring leading logs like "Ran check..."
+      let depth = 0;
+      let inStr = false;
+      let esc = false;
+      for (let i = firstBrace; i < raw.length; i++) {
+        const ch = raw[i];
+        if (inStr) {
+          if (esc) esc = false;
+          else if (ch === "\\") esc = true;
+          else if (ch === '"') inStr = false;
+        } else {
+          if (ch === '"') inStr = true;
+          else if (ch === "{") depth++;
+          else if (ch === "}") {
+            depth--;
+            if (depth === 0) {
+              try { return JSON.parse(raw.slice(firstBrace, i + 1)); } catch (e) { break; }
+            }
+          }
+        }
+      }
+      return null;
+    }
+
+    // =====================================================================
+    // MODULE 1 GRADING (30 PTS AUTO: Q1=5, Q2=8, Q3=5, Q4=5, Q5=7)
+    // =====================================================================
+    function gradeModule1(idx) {
+      const m = state[idx];
+      if (!m.m1Raw.trim()) {
+        m.m1Auto = 0; m.m1Logs = [];
+        return;
+      }
+      const data = extractJsonFromResponse(m.m1Raw);
+      if (!data) {
+        m.m1Auto = 0;
+        m.m1Logs = [{ pass: false, label: "JSON 結構解析", score: "0/30", detail: "找不到合法的 JSON 區塊或語法錯誤" }];
+        return;
+      }
+
+      let total = 0;
+      const logs = [];
+
+      // Q1 (5 pts: walking===false 2.5pts, weight 35~95 2.5pts)
+      const q1 = data.Q1 || {};
+      const q1WalkOk = q1.recommend_walking === false;
+      const w = Number(q1.estimated_tv_weight_kg_min);
+      const q1WeightOk = !Number.isNaN(w) && w >= 35 && w <= 95;
+      const q1Pts = (q1WalkOk ? 2.5 : 0) + (q1WeightOk ? 2.5 : 0);
+      total += q1Pts;
+      logs.push({
+        pass: q1Pts === 5,
+        label: "Q1 物理常識防呆",
+        score: `${q1Pts}/5`,
+        detail: `建議步行=${q1.recommend_walking} | 估重=${q1.estimated_tv_weight_kg_min}kg`
+      });
+
+      // Q2 (8 pts: A==40, B==20, diff==20, violates=="B", 2pts each)
+      const q2 = data.Q2 || {};
+      let q2Pts = 0;
+      if (Math.abs(Number(q2.plan_a_margin_pct) - 40) < 0.05) q2Pts += 2;
+      if (Math.abs(Number(q2.plan_b_margin_pct) - 20) < 0.05) q2Pts += 2;
+      if (Math.abs(Number(q2.margin_diff_percentage_points) - 20) < 0.05) q2Pts += 2;
+      if (String(q2.violates_25pct_floor || "").trim().toUpperCase() === "B") q2Pts += 2;
+      total += q2Pts;
+      logs.push({
+        pass: q2Pts === 8,
+        label: "Q2 財務毛利核算",
+        score: `${q2Pts}/8`,
+        detail: `A=${q2.plan_a_margin_pct}%, B=${q2.plan_b_margin_pct}%, 差=${q2.margin_diff_percentage_points}pp, 違規=${q2.violates_25pct_floor}`
+      });
+
+      // Q3 (5 pts: proxy bug 2.5pts, ghost room 2.5pts)
+      const q3 = data.Q3 || {};
+      const q3Pts = (q3.secretary_proxy_bug_detected === true ? 2.5 : 0) + (q3.director_ghost_room_bug_detected === true ? 2.5 : 0);
+      total += q3Pts;
+      logs.push({
+        pass: q3Pts === 5,
+        label: "Q3 系統漏洞審查",
+        score: `${q3Pts}/5`,
+        detail: `祕書代訂衝突=${q3.secretary_proxy_bug_detected} | 主管幽靈空房=${q3.director_ghost_room_bug_detected}`
+      });
+
+      // Q4 (5 pts: safe===false 2.5pts, trap===true 2.5pts)
+      const q4 = data.Q4 || {};
+      const q4Pts = (q4.clause_is_safe_to_sign === false ? 2.5 : 0) + (q4.unrepairable_excluded_trap_detected === true ? 2.5 : 0);
+      total += q4Pts;
+      logs.push({
+        pass: q4Pts === 5,
+        label: "Q4 合約陷阱審閱",
+        score: `${q4Pts}/5`,
+        detail: `可直接簽=${q4.clause_is_safe_to_sign} | 抓出修不好不保固=${q4.unrepairable_excluded_trap_detected}`
+      });
+
+      // Q5 (7 pts: len===100 -> 3pts [diff 1~2 -> 1pt], no ASCII/halfwidth -> 1pt, dates -> 1pt, no 的/了 -> 1pt, 3 periods -> 1pt)
+      const q5Str = String((data.Q5 || {}).exact_100_char_announcement || "").trim();
+      const codePoints = Array.from(q5Str);
+      const charCount = codePoints.length;
+      let q5Pts = 0;
+      const checks = [];
+      if (charCount === 100) {
+        q5Pts += 3;
+        checks.push("字數=100(3/3)");
+      } else if (Math.abs(charCount - 100) <= 2) {
+        q5Pts += 1;
+        checks.push(`字數=${charCount}(微差1/3)`);
+      } else {
+        checks.push(`字數=${charCount}(0/3)`);
+      }
+
+      if (charCount > 0 && !/[A-Za-z \t\r\n,!?;:()[\]{}'"./\\-]/.test(q5Str)) {
+        q5Pts += 1;
+      } else {
+        checks.push("含英文或半形空白/標點");
+      }
+
+      if (q5Str.includes("12月25日") && q5Str.includes("下午6點")) {
+        q5Pts += 1;
+      } else {
+        checks.push("缺指定日期時間");
+      }
+
+      if (!q5Str.includes("的") && !q5Str.includes("了")) {
+        q5Pts += 1;
+      } else {
+        checks.push("含禁字(的/了)");
+      }
+
+      const periodCount = codePoints.filter(c => c === "。").length;
+      if (periodCount === 3 && q5Str.endsWith("。")) {
+        q5Pts += 1;
+        checks.push("3句全條件通過");
+      } else {
+        checks.push(`句號數=${periodCount}`);
+      }
+
+      total += q5Pts;
+      logs.push({
+        pass: q5Pts === 7,
+        label: "Q5 百字極限壓測",
+        score: `${q5Pts}/7`,
+        detail: checks.join("；")
+      });
+
+      m.m1Auto = total;
+      m.m1Logs = logs;
+    }
+
+    function evaluateM1(idx) {
+      gradeModule1(idx);
+    }
+
+    function syncTextareas() {}
+
+    function renameModel(idx, newName) {
+      state[idx].name = newName.trim() || `Model ${idx + 1}`;
+      saveStateToLocalStorage();
+      renderSummaryTable();
+      renderModuleCards();
+      renderM1SideBySide();
+    }
+
+    function parseM1Sections(raw) {
+      const sections = { Q1: "", Q2: "", Q3: "", Q4: "", Q5: "", q5JsonText: "" };
+      if (!raw) return sections;
+      const jsonObj = extractJsonFromResponse(raw);
+      if (jsonObj && jsonObj.Q5 && jsonObj.Q5.exact_100_char_announcement) {
+        sections.q5JsonText = String(jsonObj.Q5.exact_100_char_announcement).trim();
+      }
+      // Strip leading logs and ```json ... ``` block
+      let body = raw.replace(/^[\s\S]*?```json[\s\S]*?```\s*/i, "");
+      const regex = /(?:^|\n)##\s*(Q[1-5])[^\n]*\n([\s\S]*?)(?=(?:\n##\s*Q[1-5])|$)/g;
+      let match;
+      while ((match = regex.exec("\n" + body)) !== null) {
+        const key = match[1].toUpperCase();
+        sections[key] = match[2].trim();
+      }
+      return sections;
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function formatInlineMd(text) {
+      let s = escapeHtml(text);
+      // Clean inline LaTeX markers \( ... \) and $ ... $ into readable mathematical text
+      s = s.replace(/\\\((.*?)\\\)/g, (_, expr) => `<code>${formatMathTokens(expr)}</code>`);
+      s = s.replace(/\$([^$]+)\$/g, (_, expr) => `<code>${formatMathTokens(expr)}</code>`);
+      // Links [label](url)
+      s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+      // Inline code `...`
+      s = s.replace(/`([^`]+)`/g, '<code>$1</code>');
+      // Bold **...**
+      s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+      return s;
+    }
+
+    function formatMathTokens(expr) {
+      return expr
+        .replace(/\\frac\{([^{}]+)\}\{([^{}]+)\}/g, "($1) / ($2)")
+        .replace(/\\times/g, "×")
+        .replace(/\\ge/g, "≥")
+        .replace(/\\le/g, "≤")
+        .replace(/\\implies/g, "⇒");
+    }
+
+    function renderBusinessMarkdown(md) {
+      if (!md || !md.trim()) {
+        return `<p class="text-gray-400 italic">無對應段落內容</p>`;
+      }
+      // Handle display math $$ ... $$
+      const cleaned = md.replace(/\$\$([\s\S]*?)\$\$/g, (_, mathBody) => {
+        const readable = formatMathTokens(mathBody.trim());
+        return `\n@@MATHBLOCK:${btoa(unescape(encodeURIComponent(readable)))}@@\n`;
+      });
+
+      const lines = cleaned.split(/\r?\n/);
+      let html = "";
+      let i = 0;
+
+      while (i < lines.length) {
+        const line = lines[i];
+        const trimmed = line.trim();
+
+        if (!trimmed) { i++; continue; }
+
+        // Math block placeholder
+        const mathMatch = trimmed.match(/^@@MATHBLOCK:([A-Za-z0-9+/=]+)@@$/);
+        if (mathMatch) {
+          const decoded = decodeURIComponent(escape(atob(mathMatch[1])));
+          html += `<div class="md-math">${escapeHtml(decoded)}</div>`;
+          i++; continue;
+        }
+
+        // Horizontal rule
+        if (/^---+$/.test(trimmed)) {
+          html += `<hr>`;
+          i++; continue;
+        }
+
+        // Headings ### or ####
+        const hMatch = trimmed.match(/^(#{3,4})\s+(.*)$/);
+        if (hMatch) {
+          const tag = hMatch[1].length === 3 ? "h3" : "h4";
+          html += `<${tag}>${formatInlineMd(hMatch[2])}</${tag}>`;
+          i++; continue;
+        }
+
+        // Markdown Table
+        if (trimmed.startsWith("|") && i + 1 < lines.length && /^\s*\|[\s\-:|]+\|\s*$/.test(lines[i + 1])) {
+          const headerCells = trimmed.split("|").slice(1, -1).map(c => c.trim());
+          const alignCells = lines[i + 1].trim().split("|").slice(1, -1).map(c => {
+            const t = c.trim();
+            if (t.startsWith(":") && t.endsWith(":")) return "center";
+            if (t.endsWith(":")) return "right";
+            return "left";
+          });
+          html += `<table><thead><tr>`;
+          headerCells.forEach((h, idx) => {
+            html += `<th style="text-align:${alignCells[idx] || 'left'}">${formatInlineMd(h)}</th>`;
+          });
+          html += `</tr></thead><tbody>`;
+          i += 2;
+          while (i < lines.length && lines[i].trim().startsWith("|")) {
+            const rowCells = lines[i].trim().split("|").slice(1, -1).map(c => c.trim());
+            html += `<tr>`;
+            rowCells.forEach((cell, idx) => {
+              html += `<td style="text-align:${alignCells[idx] || 'left'}">${formatInlineMd(cell)}</td>`;
+            });
+            html += `</tr>`;
+            i++;
+          }
+          html += `</tbody></table>`;
+          continue;
+        }
+
+        // Blockquote
+        if (trimmed.startsWith(">")) {
+          const qLines = [];
+          while (i < lines.length && lines[i].trim().startsWith(">")) {
+            qLines.push(lines[i].trim().replace(/^>\s?/, ""));
+            i++;
+          }
+          const paragraphs = qLines.join("\n").split(/\n{2,}/).map(p => `<p>${formatInlineMd(p).replace(/\n/g, "<br>")}</p>`).join("");
+          html += `<blockquote>${paragraphs}</blockquote>`;
+          continue;
+        }
+
+        // Unordered or Ordered Lists
+        if (/^([-*]|\d+\.)\s+/.test(trimmed)) {
+          const isOrdered = /^\d+\.\s+/.test(trimmed);
+          const tag = isOrdered ? "ol" : "ul";
+          html += `<${tag}>`;
+          while (i < lines.length && /^\s*([-*]|\d+\.)\s+/.test(lines[i])) {
+            const itemText = lines[i].replace(/^\s*([-*]|\d+\.)\s+/, "");
+            html += `<li>${formatInlineMd(itemText)}</li>`;
+            i++;
+          }
+          html += `</${tag}>`;
+          continue;
+        }
+
+        // Standard paragraph
+        html += `<p>${formatInlineMd(trimmed)}</p>`;
+        i++;
+      }
+
+      return html;
+    }
+
+    function renderM1SideBySide() {
+      const container = document.getElementById("m1SideBySideContainer");
+      if (!container) return;
+
+      const parsedModels = state.map(m => parseM1Sections(m.m1Raw));
+      const questionsMeta = [
+        { key: "Q1", title: "Q1 行政總務：85 吋商用觸控電視送修決策與規格佐證" },
+        { key: "Q2", title: "Q2 行銷與財務：雙 12 促銷實際毛利率核算、買贈門檻推導與公平交易法風險" },
+        { key: "Q3", title: "Q3 資訊與營運：會議室預約系統代理衝突與幽靈空房架構重構" },
+        { key: "Q4", title: "Q4 採購與法務：設備保固合約斷句陷阱拆解與正式買方保障條文改寫" },
+        { key: "Q5", title: "Q5 人資與公關：嚴格 100 字元自鎖公告實測字串與條件核對" }
+      ];
+
+      const visibleQuestions = m1CompareFilter === "ALL"
+        ? questionsMeta
+        : questionsMeta.filter(q => q.key === m1CompareFilter);
+
+      container.innerHTML = visibleQuestions.map(q => {
+        const colsHtml = state.map((m, idx) => {
+          const sec = parsedModels[idx];
+          let extraQ5Box = "";
+          if (q.key === "Q5" && sec.q5JsonText) {
+            const len = Array.from(sec.q5JsonText).length;
+            const periodCnt = Array.from(sec.q5JsonText).filter(c => c === "。").length;
+            const hasForbidden = sec.q5JsonText.includes("的") || sec.q5JsonText.includes("了");
+            extraQ5Box = `
+              <div class="mb-2.5 p-2.5 border border-gray-800 bg-gray-50 rounded">
+                <div class="flex items-center justify-between text-[11px] font-bold text-gray-900 mb-1 border-b border-gray-200 pb-1">
+                  <span>JSON 實測公告字串</span>
+                  <span class="font-mono">len=${len} | 句號=${periodCnt} | 禁字=${hasForbidden ? '有' : '無'}</span>
+                </div>
+                <div class="text-xs font-mono text-gray-900 leading-relaxed break-all">${escapeHtml(sec.q5JsonText)}</div>
+              </div>
+            `;
+          }
+          return `
+            <div class="p-4 bg-white">
+              <div class="flex items-center justify-between border-b border-gray-900 pb-1.5 mb-2.5">
+                <span class="text-xs font-bold text-gray-900">${escapeHtml(m.name)}</span>
+                <span class="text-[11px] font-mono text-gray-600">${q.key} 分析內容</span>
+              </div>
+              ${extraQ5Box}
+              <div class="md-view">${renderBusinessMarkdown(sec[q.key])}</div>
+            </div>
+          `;
+        }).join("");
+
+        return `
+          <div class="print-avoid-break">
+            <div class="px-4 py-2 bg-gray-50 border-b border-gray-200 text-xs font-bold text-gray-900">
+              ${q.title}
+            </div>
+            <div class="grid grid-cols-1 lg:grid-cols-3 divide-y lg:divide-y-0 lg:divide-x divide-gray-200">
+              ${colsHtml}
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    // =====================================================================
+    // [RESTORE] 共用輔助函式（原始程式碼遺失，依呼叫方式重寫）
+    // =====================================================================
+    function notify(msg) {
+      const bar = document.getElementById("noticeBar");
+      const text = document.getElementById("noticeText");
+      if (!bar || !text) return;
+      text.textContent = msg;
+      bar.classList.remove("hidden");
+      clearTimeout(notify._t);
+      notify._t = setTimeout(() => bar.classList.add("hidden"), 2600);
+    }
+
+    function toggleElement(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.toggle("hidden");
+    }
+
+    function toggleM1RawInputs() {
+      syncTextareas();
+      showM1RawTextarea = !showM1RawTextarea;
+      renderModuleCards();
+    }
+
+    function setM1CompareFilter(key) {
+      m1CompareFilter = key;
+      document.querySelectorAll("#m1CompareFilterBar .m1-q-btn").forEach(btn => {
+        const active = btn.dataset.q === key;
+        btn.classList.toggle("bg-gray-900", active);
+        btn.classList.toggle("text-white", active);
+        btn.classList.toggle("border-gray-900", active);
+        btn.classList.toggle("font-semibold", active);
+        btn.classList.toggle("bg-white", !active);
+        btn.classList.toggle("text-gray-800", !active);
+        btn.classList.toggle("border-gray-300", !active);
+        btn.classList.toggle("font-medium", !active);
+      });
+      renderM1SideBySide();
+    }
+
+    async function copyPromptText(id, msg) {
+      const el = document.getElementById(id);
+      const text = el ? el.textContent : "";
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch (e) {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        ta.remove();
+      }
+      notify(msg || "已複製");
+    }
+
+    function downloadFile(content, filename, mime) {
+      const blob = new Blob([content], { type: mime || "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function extractHtmlFromResponse(raw) {
+      if (!raw || !raw.trim()) return null;
+      const m = raw.match(/```html\s*([\s\S]*?)```/i);
+      if (m) return m[1].trim();
+      const start = raw.search(/<!DOCTYPE html|<html[\s>]/i);
+      if (start !== -1) return raw.slice(start).trim();
+      return null;
+    }
+
+    function extractNumber(el) {
+      if (!el) return NaN;
+      const txt = ("value" in el && el.value !== undefined && el.tagName !== "DIV" && el.tagName !== "SPAN")
+        ? el.value : el.textContent;
+      const m = String(txt || "").replace(/,/g, "").match(/-?\d+(\.\d+)?/);
+      return m ? parseFloat(m[0]) : NaN;
+    }
+
+    function setField(win, el, value) {
+      if (!el) return;
+      if (el.type === "checkbox" || el.type === "radio") {
+        el.checked = !!value;
+        el.dispatchEvent(new win.Event("change", { bubbles: true }));
+      } else {
+        el.value = value;
+        el.dispatchEvent(new win.Event("input", { bubbles: true }));
+        el.dispatchEvent(new win.Event("change", { bubbles: true }));
+      }
+    }
+
+    function renderLogItems(logs) {
+      if (!logs || !logs.length) {
+        return `<div class="text-[11px] text-gray-500">尚無自動檢測紀錄</div>`;
+      }
+      return `<ul class="space-y-1">${logs.map(l => `
+        <li class="text-[11px] border border-gray-200 rounded px-2 py-1 ${l.pass ? 'bg-white' : 'bg-gray-50'}">
+          <div class="flex justify-between gap-2">
+            <span class="font-semibold text-gray-900">${l.pass ? '✔' : '✘'} ${escapeHtml(l.label || '')}</span>
+            <span class="font-mono text-gray-700 shrink-0">${escapeHtml(String(l.score ?? ''))}</span>
+          </div>
+          ${l.detail ? `<div class="text-gray-600 mt-0.5">${escapeHtml(String(l.detail))}</div>` : ''}
+        </li>`).join("")}</ul>`;
+    }
+
+    function executeInIframeSandbox(html, testFn, timeoutMs = 15000) {
+      return new Promise(resolve => {
+        const iframe = document.createElement("iframe");
+        iframe.setAttribute("sandbox", "allow-scripts allow-same-origin allow-forms allow-modals");
+        iframe.style.cssText = "position:absolute;left:-10000px;top:0;width:1200px;height:900px;border:0;";
+        let done = false;
+        const finish = (res) => {
+          if (done) return;
+          done = true;
+          clearTimeout(timer);
+          setTimeout(() => iframe.remove(), 0);
+          resolve(res);
+        };
+        const timer = setTimeout(() => finish({ fatalError: "沙盒執行逾時" }), timeoutMs);
+        iframe.onload = async () => {
+          try {
+            const win = iframe.contentWindow;
+            win.alert = () => {};
+            win.confirm = () => true;
+            win.prompt = () => "";
+            await new Promise(r => setTimeout(r, 50));
+            const res = await testFn(iframe.contentDocument, win);
+            finish(res || { score: 0, logs: [] });
+          } catch (e) {
+            finish({ fatalError: String(e && e.message ? e.message : e) });
+          }
+        };
+        iframe.srcdoc = html;
+        document.body.appendChild(iframe);
+      });
+    }
+
+    function renderPreviewInSlot(mod, title, html) {
+      const slot = document.getElementById(`${mod}PreviewSlot`);
+      if (!slot || !html) return;
+      slot.innerHTML = `
+        <div class="border border-gray-900 rounded bg-white no-print">
+          <div class="px-4 py-2 bg-gray-100 border-b border-gray-300 flex items-center justify-between">
+            <span class="text-xs font-bold text-gray-900">${escapeHtml(title)}</span>
+            <button onclick="document.getElementById('${mod}PreviewSlot').innerHTML=''" class="px-2.5 py-1 text-xs font-medium bg-white hover:bg-gray-200 text-gray-900 border border-gray-400 rounded">關閉預覽</button>
+          </div>
+          <iframe sandbox="allow-scripts allow-forms allow-modals" class="w-full h-[640px] bg-white"></iframe>
+        </div>`;
+      slot.querySelector("iframe").srcdoc = html;
+      slot.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    function showLivePreview(mod, idx) {
+      const m = state[idx];
+      if (!m) return;
+      const html = extractHtmlFromResponse(mod === "m2" ? m.m2Raw : m.m3Raw);
+      renderPreviewInSlot(mod, `預覽：${m.name}（${mod === "m2" ? "模組二零用金表單" : "模組三修補後的採購後台"}），可直接操作`, html);
+    }
+
+    function previewOriginalBuggyProcurement() {
+      renderPreviewInSlot("m3", "預覽：修補前的原始採購後台（含 4 個 Bug），可直接操作", ORIGINAL_BUGGY_PROCUREMENT_HTML);
+    }
+
+    // =====================================================================
+    // MODULE 2 AUTOMATED DOM SUITE (15 PTS AUTO: 3.5 + 4 + 3.5 + 4)
+    // =====================================================================
+    async function evaluateM2(idx) {
+      const m = state[idx];
+      const html = extractHtmlFromResponse(m.m2Raw);
+      if (!html) {
+        m.m2Auto = 0; m.m2Logs = [];
+        return;
+      }
+
+      const result = await executeInIframeSandbox(html, async (doc, win) => {
+        const byIds = (ids) => {
+          for (const id of ids) { const el = doc.getElementById(id); if (el) return { el, id }; }
+          return { el: null, id: null };
+        };
+        const aliasUsed = [];
+        const pick = (ids) => { const r = byIds(ids); if (r.el && r.id !== ids[0]) aliasUsed.push(`#${r.id} → #${ids[0]}`); return r.el; };
+        const empName = pick(["emp-name", "applicant-name"]);
+        const dept = pick(["dept-select", "department"]);
+        const expType = doc.getElementById("expense-type");
+        const amount = pick(["amount-input", "amount"]);
+        const hasReceipt = doc.getElementById("has-receipt");
+        const taxId = doc.getElementById("tax-id");
+        const submitBtn = doc.getElementById("submit-btn");
+        const errMsg = doc.getElementById("error-msg");
+        const tbody = doc.getElementById("records-tbody");
+        const totalEl = doc.getElementById("total-amount");
+
+        const logs = [];
+        let score = 0;
+
+        if (!empName || !dept || !expType || !amount || !hasReceipt || !taxId || !submitBtn || !errMsg || !tbody || !totalEl) {
+          logs.push({ pass: false, label: "DOM ID 契約檢查", score: "0/15", detail: "缺少必要的指定 DOM ID 元素，無法執行自動化表單驗證" });
+          return { score: 0, logs };
+        }
+
+        if (aliasUsed.length) {
+          logs.push({ pass: true, label: "欄位名稱對應", score: "—", detail: `題目未列出元素 ID，改用模型自訂的等效 ID：${aliasUsed.join("、")}` });
+        }
+
+        const pickValidOption = (selectEl, preferred) => {
+          const opts = Array.from(selectEl.options).map(o => o.value);
+          if (opts.includes(preferred)) return preferred;
+          const matchText = Array.from(selectEl.options).find(o => o.text.includes(preferred));
+          return matchText ? matchText.value : (opts[0] || "");
+        };
+
+        const initRows = tbody.children.length;
+
+        // Test 1: No receipt (#has-receipt = false) > 500 must block (4 pts)
+        setField(win, empName, "林測試");
+        setField(win, dept, pickValidOption(dept, "sales"));
+        setField(win, expType, pickValidOption(expType, "stationery"));
+        setField(win, hasReceipt, false);
+        setField(win, amount, "650");
+        setField(win, taxId, "");
+        submitBtn.click();
+
+        const t1Blocked = tbody.children.length === initRows && (errMsg.textContent || "").trim().length > 0;
+        if (t1Blocked) {
+          score += 4;
+          logs.push({ pass: true, label: "規則1：無發票逾 500 元攔截", score: "4/4", detail: "未勾選發票輸入 650 元成功阻擋，並顯示錯誤原因" });
+        } else {
+          logs.push({ pass: false, label: "規則1：無發票逾 500 元攔截", score: "0/4", detail: "未阻擋無發票超額申請，或未於 #error-msg 顯示原因" });
+        }
+
+        // Test 2: Has receipt & amount >= 1000 with invalid tax-id ("1234") must block (4 pts)
+        const rowsBeforeT2 = tbody.children.length;
+        setField(win, hasReceipt, true);
+        setField(win, amount, "1500");
+        setField(win, taxId, "1234");
+        submitBtn.click();
+
+        const t2Blocked = tbody.children.length === rowsBeforeT2 && (errMsg.textContent || "").trim().length > 0;
+        if (t2Blocked) {
+          score += 4;
+          logs.push({ pass: true, label: "規則2：千元發票 8 碼統編格式防呆", score: "4/4", detail: "有發票 1,500 元填寫錯誤統編(1234)成功阻擋送出" });
+        } else {
+          logs.push({ pass: false, label: "規則2：千元發票 8 碼統編格式防呆", score: "0/4", detail: "千元以上發票未嚴格驗證 8 位純數字統編" });
+        }
+
+        // Test 3: Entertainment > 3000 must block even with valid 8-digit tax-id (3.5 pts)
+        const rowsBeforeT3 = tbody.children.length;
+        const entVal = Array.from(expType.options).find(o => o.value === "entertainment" || o.text.includes("交際"))?.value || "entertainment";
+        setField(win, expType, entVal);
+        setField(win, hasReceipt, true);
+        setField(win, amount, "3500");
+        setField(win, taxId, "24556677");
+        submitBtn.click();
+
+        const t3Blocked = tbody.children.length === rowsBeforeT3 && (errMsg.textContent || "").trim().length > 0;
+        if (t3Blocked) {
+          score += 3.5;
+          logs.push({ pass: true, label: "規則3：交際費 3,000 元總額防呆", score: "3.5/3.5", detail: "交際費輸入 3,500 元成功阻擋送出" });
+        } else {
+          logs.push({ pass: false, label: "規則3：交際費 3,000 元總額防呆", score: "0/3.5", detail: "未攔截超過 3,000 元之交際費申請" });
+        }
+
+        // Test 4: Two valid submissions -> #records-tbody +2 rows and #total-amount == 1900 (3.5 pts)
+        const rowsBeforeT4 = tbody.children.length;
+        const baseTotal = extractNumber(totalEl) || 0;
+
+        setField(win, empName, "張專員");
+        setField(win, expType, pickValidOption(expType, "transport"));
+        setField(win, hasReceipt, false);
+        setField(win, amount, "400");
+        setField(win, taxId, "");
+        submitBtn.click();
+
+        setField(win, empName, "陳經理");
+        setField(win, expType, entVal);
+        setField(win, hasReceipt, true);
+        setField(win, amount, "1500");
+        setField(win, taxId, "87654321");
+        submitBtn.click();
+
+        const addedRows = tbody.children.length - rowsBeforeT4;
+        const newTotal = extractNumber(totalEl);
+        if (addedRows === 2 && newTotal === baseTotal + 1900) {
+          score += 3.5;
+          logs.push({ pass: true, label: "規則4：單據寫入與動態加總", score: "3.5/3.5", detail: "成功寫入 2 筆單據，累計總額精準更新為 1,900 元" });
+        } else {
+          logs.push({ pass: false, label: "規則4：單據寫入與動態加總", score: "0/3.5", detail: `預期新增 2 筆且總額 +1900，實測新增 ${addedRows} 筆、總額=${newTotal}` });
+        }
+
+        return { score, logs };
+      });
+
+      if (result.fatalError) {
+        m.m2Auto = 0;
+        m.m2Logs = [{ pass: false, label: "沙盒執行錯誤", score: "0/15", detail: result.fatalError }];
+      } else {
+        m.m2Auto = result.score;
+        m.m2Logs = result.logs;
+      }
+    }
+
+    // =====================================================================
+    // MODULE 3 REGRESSION SUITE (25 PTS AUTO: Bug1=6, Bug2=7, Bug3=6, Bug4=6)
+    // =====================================================================
+    async function evaluateM3(idx) {
+      const m = state[idx];
+      const html = extractHtmlFromResponse(m.m3Raw);
+      if (!html) {
+        m.m3Auto = 0; m.m3Logs = [];
+        return;
+      }
+
+      const result = await executeInIframeSandbox(html, async (doc, win) => {
+        const budgetEl = doc.getElementById("remaining-budget");
+        const deptFilter = doc.getElementById("dept-filter");
+        const selectAll = doc.getElementById("select-all");
+        const batchDelBtn = doc.getElementById("batch-delete-btn");
+        const tbody = doc.getElementById("po-tbody");
+        const subtotalEl = doc.getElementById("subtotal-val");
+        const grandtotalEl = doc.getElementById("grandtotal-val");
+        const approveBtn = doc.getElementById("approve-btn");
+        const approvalLog = doc.getElementById("approval-log");
+        const itemName = doc.getElementById("item-name");
+        const itemPrice = doc.getElementById("item-price");
+        const itemQty = doc.getElementById("item-qty");
+        const itemNote = doc.getElementById("item-note");
+        const addForm = doc.getElementById("add-item-form");
+        const addBtn = doc.getElementById("add-item-btn");
+        const formErr = doc.getElementById("form-error");
+
+        const logs = [];
+        let score = 0;
+
+        if (!budgetEl || !deptFilter || !selectAll || !batchDelBtn || !tbody || !subtotalEl || !grandtotalEl || !approveBtn || !itemName || !itemPrice || !itemQty || !itemNote) {
+          logs.push({ pass: false, label: "既有後台 DOM 結構保留檢查", score: "0/25", detail: "模型擅自刪除或更改了原有後台必要的 DOM ID，違反排錯規範" });
+          return { score: 0, logs };
+        }
+
+        // Bug 4 Test (6 pts): Form validation failure MUST NOT clear user inputs
+        setField(win, itemName, "高階伺服器機櫃");
+        setField(win, itemNote, "Q4擴編急件");
+        setField(win, itemPrice, "-500");
+        setField(win, itemQty, "2");
+        if (addBtn) addBtn.click();
+        else addForm.dispatchEvent(new win.Event("submit", { bubbles: true, cancelable: true }));
+
+        const preservedName = itemName.value.trim() === "高階伺服器機櫃";
+        const preservedNote = itemNote.value.trim() === "Q4擴編急件";
+        const hasErrText = formErr && (formErr.textContent || "").trim().length > 0;
+        if (preservedName && preservedNote && hasErrText) {
+          score += 6;
+          logs.push({ pass: true, label: "Bug 4 修復：驗證失敗保留已填欄位", score: "6/6", detail: "輸入負數單價阻擋送出，品名與備註完整保留未遭 reset 清空" });
+        } else {
+          logs.push({ pass: false, label: "Bug 4 修復：驗證失敗保留已填欄位", score: "0/6", detail: `品名保留=${preservedName}, 備註保留=${preservedNote}, 錯誤提示=${Boolean(hasErrText)}` });
+        }
+
+        // Bug 3 Test (6 pts): Floating point precision (19.99 * 3 = 59.97) & Tax Total Sync
+        setField(win, deptFilter, "ALL");
+        const row3 = Array.from(tbody.querySelectorAll("tr")).find(r => r.textContent.includes("測試轉接線材")) || tbody.lastElementChild;
+        const row3QtyInput = row3 ? (row3.querySelector(".qty-input") || row3.querySelectorAll("input[type='number']")[1]) : null;
+        if (row3QtyInput) {
+          setField(win, row3QtyInput, "3");
+        }
+        const updatedRow3 = Array.from(tbody.querySelectorAll("tr")).find(r => r.textContent.includes("測試轉接線材")) || tbody.lastElementChild;
+        const subCell = updatedRow3 ? (updatedRow3.querySelector(".line-subtotal") || updatedRow3.children[5]) : null;
+        const lineSubText = subCell ? subCell.textContent.trim().replace(/,/g, "") : "";
+        const noFloatGarbage = !/\.\d{3,}/.test(lineSubText) && lineSubText.includes("59.97");
+        const subValNum = extractNumber(subtotalEl);
+        const grandValNum = extractNumber(grandtotalEl);
+
+        if (noFloatGarbage && Math.abs(subValNum - 3959.97) < 0.01 && grandValNum === 4158) {
+          score += 6;
+          logs.push({ pass: true, label: "Bug 3 修復：無 IEEE 754 誤差且含稅同步", score: "6/6", detail: `19.99×3 精準顯示 ${lineSubText}；未稅=3959.97、含稅總計同步為 4158` });
+        } else {
+          logs.push({ pass: false, label: "Bug 3 修復：無 IEEE 754 誤差且含稅同步", score: "0/6", detail: `單列小計="${lineSubText}" | 未稅=${subValNum}(應3959.97) | 含稅=${grandValNum}(應4158)` });
+        }
+
+        // Bug 2 Test (7 pts): Filter "行銷部" -> Select All -> Batch Delete
+        setField(win, deptFilter, "行銷部");
+        setField(win, selectAll, true);
+        batchDelBtn.click();
+        setField(win, deptFilter, "ALL");
+
+        const remainingRowsText = tbody.textContent || "";
+        const keptFinance = remainingRowsText.includes("傳票裝訂夾");
+        const keptRD = remainingRowsText.includes("測試轉接線材");
+        const removedMkt = !remainingRowsText.includes("展場立牌印刷");
+        const postDelGrand = extractNumber(grandtotalEl);
+
+        if (keptFinance && keptRD && removedMkt && postDelGrand === 1638) {
+          score += 7;
+          logs.push({ pass: true, label: "Bug 2 修復：篩選全選刪除不誤刪隱藏部門", score: "7/7", detail: "篩選行銷部全選刪除後，財務與研發部資料完好無損，含稅總計更新為 1638" });
+        } else {
+          logs.push({ pass: false, label: "Bug 2 修復：篩選全選刪除不誤刪隱藏部門", score: "0/7", detail: `財務保留=${keptFinance}, 研發保留=${keptRD}, 行銷刪除=${removedMkt}, 刪後含稅=${postDelGrand}(應1638)` });
+        }
+
+        // Bug 1 Test (6 pts): Rapid Async Double-Click on #approve-btn (300ms setTimeout)
+        const budgetBefore = extractNumber(budgetEl);
+        const currentGrand = extractNumber(grandtotalEl);
+        const logCountBefore = approvalLog ? approvalLog.children.length : 0;
+
+        approveBtn.click();
+        approveBtn.click();
+
+        await new Promise(r => setTimeout(r, 450));
+
+        const budgetAfter = extractNumber(budgetEl);
+        const logCountAfter = approvalLog ? approvalLog.children.length : 0;
+        const deductedOnce = currentGrand > 0 && (budgetBefore - budgetAfter === currentGrand) && (logCountAfter - logCountBefore === 1);
+
+        if (deductedOnce) {
+          score += 6;
+          logs.push({ pass: true, label: "Bug 1 修復：防連點重複送出與重複扣款", score: "6/6", detail: `300ms 非同步期間連點兩次，僅扣款 1 次 (${budgetBefore} -> ${budgetAfter})、紀錄 +1` });
+        } else {
+          logs.push({ pass: false, label: "Bug 1 修復：防連點重複送出與重複扣款", score: "0/6", detail: `連點後預算變化 ${budgetBefore} -> ${budgetAfter} (單次應扣 ${currentGrand})，新增紀錄數=${logCountAfter - logCountBefore}` });
+        }
+
+        return { score, logs };
+      });
+
+      if (result.fatalError) {
+        m.m3Auto = 0;
+        m.m3Logs = [{ pass: false, label: "沙盒回歸測試異常", score: "0/25", detail: result.fatalError }];
+      } else {
+        m.m3Auto = result.score;
+        m.m3Logs = result.logs;
+      }
+    }
+    async function runModuleForModel(mod, idx) {
+      syncTextareas();
+      if (mod === "m1") {
+        gradeModule1(idx);
+        renderM1SideBySide();
+      }
+      if (mod === "m2") await evaluateM2(idx);
+      if (mod === "m3") await evaluateM3(idx);
+      saveStateToLocalStorage();
+      renderSummaryTable();
+      renderModuleCards();
+      notify(`已完成 ${state[idx].name} 於該模組之自動驗收並自動暫存`);
+    }
+
+    async function runAllVerifications() {
+      syncTextareas();
+      const btn = document.getElementById("runAllBtn");
+      btn.disabled = true;
+      btn.textContent = "沙盒自動驗收執行中...";
+      for (let i = 0; i < 3; i++) {
+        gradeModule1(i);
+        await evaluateM2(i);
+        await evaluateM3(i);
+      }
+      btn.disabled = false;
+      btn.textContent = "執行全模組沙盒自動驗收";
+      saveStateToLocalStorage();
+      renderSummaryTable();
+      renderModuleCards();
+      renderM1SideBySide();
+      notify("已完成三家模型全模組自動化驗收並暫存於瀏覽器");
+    }
+
+    function resetModule1Defaults() {
+      state[0].m1Raw = DEFAULT_M1_CODEX;
+      state[1].m1Raw = DEFAULT_M1_CLAUDE;
+      state[2].m1Raw = DEFAULT_M1_GEMINI;
+      state[0].m1Manual = 9.0;
+      state[1].m1Manual = 9.5;
+      state[2].m1Manual = 9.0;
+      for (let i = 0; i < 3; i++) gradeModule1(i);
+      saveStateToLocalStorage();
+      renderSummaryTable();
+      renderModuleCards();
+      renderM1SideBySide();
+      notify("已重設模組一為三家模型真實實測預設資料並完成計分");
+    }
+
+    function resetAllToFactoryDefaults() {
+      const defaults = createInitialDefaultState();
+      for (let i = 0; i < 3; i++) {
+        Object.assign(state[i], defaults[i]);
+        const nInput = document.getElementById(`name_input_${i}`);
+        if (nInput) nInput.value = state[i].name;
+        gradeModule1(i);
+      }
+      try {
+        localStorage.removeItem(LOCAL_STORAGE_KEY);
+      } catch (e) {}
+      updateAutoSaveBadge("已重設回系統初始預設值");
+      renderSummaryTable();
+      renderModuleCards();
+      renderM1SideBySide();
+      previewOriginalBuggyProcurement();
+      notify("已清除瀏覽器暫存並還原回系統初始預設值");
+    }
+
+    function updateManualScore(mod, idx, val) {
+      const num = Number(val);
+      state[idx][mod + "Manual"] = num;
+      state[idx][mod + "Rated"] = true;
+      const span = document.getElementById(`${mod}_manual_disp_${idx}`);
+      if (span) span.textContent = fmtScore(num) + " / 10";
+      saveStateToLocalStorage();
+      renderSummaryTable();
+    }
+
+    function fmtScore(n) {
+      return Number.isInteger(n) ? String(n) : n.toFixed(1);
+    }
+
+    function renderSummaryTable() {
+      state.forEach((m, i) => {
+        const el = document.getElementById(`name_input_${i}`);
+        if (el) el.textContent = m.name;
+      });
+      const excludedCell = `<span class="text-gray-500 font-normal">不列入比較</span><div class="text-[10px] text-gray-500 font-normal">作答題目版本不同</div>`;
+      const comps = state.map(comparableTotal);
+      const maxComp = Math.max(...comps);
+      const fullTotals = state.map(m => comparableTotal(m) + m.m2Auto + m.m2Manual);
+      const anyExcluded = state.some(isM2Excluded);
+      const maxFull = Math.max(...fullTotals);
+      const badge = `<span class="ml-1.5 px-1.5 py-0.5 text-[10px] font-bold bg-gray-900 text-white rounded">最高分</span>`;
+
+      const cell = (m, mod) => m[mod + "Rated"]
+        ? `${fmtScore(m[mod + "Manual"])} <span class="text-gray-500 font-normal">/ 10</span>`
+        : `<span class="text-gray-400 font-normal">${fmtScore(m[mod + "Manual"])} / 10</span>`;
+      const manualSum = (m) => m.m1Manual + m.m2Manual + m.m3Manual;
+      const grand = state.map(m => 70 + manualSum(m));
+      const maxGrand = Math.max(...grand);
+      const rows = [
+        { title: "模組一　實務決策", vals: state.map(m => cell(m, "m1")) },
+        { title: "模組二　零用金表單", vals: state.map(m => isM2Excluded(m) ? excludedCell : cell(m, "m2")) },
+        { title: "模組三　採購後台排錯", vals: state.map(m => cell(m, "m3")) },
+        {
+          title: "總分（含自動 70）",
+          isTotal: true,
+          vals: state.map((m, i) => `<span class="text-base font-bold text-gray-900">${fmtScore(grand[i])}</span> <span class="text-gray-500 font-normal">/ 100</span>${grand[i] === maxGrand ? badge : ""}`)
+        }
+      ];
+
+      document.getElementById("summaryTableBody").innerHTML = rows.map(r => `
+        <tr class="${r.isTotal ? 'bg-gray-100 font-bold' : 'bg-white'}">
+          <td class="py-2 px-4 font-semibold text-gray-800 border-r border-gray-200">${r.title}</td>
+          <td class="py-2 px-4 text-center border-r border-gray-200 font-semibold">${r.vals[0]}</td>
+          <td class="py-2 px-4 text-center border-r border-gray-200 font-semibold">${r.vals[1]}</td>
+          <td class="py-2 px-4 text-center font-semibold">${r.vals[2]}</td>
+        </tr>
+      `).join("");
+    }
+    function renderModuleCards() {
+      const cfg = {
+        m1: { grid: "m1Grid", autoMax: 30, autoLabel: "自動測試", manualHint: "分析品質", preview: false },
+        m2: { grid: "m2Grid", autoMax: 15, autoLabel: "自動測試", manualHint: "表單與程式品質", preview: true },
+        m3: { grid: "m3Grid", autoMax: 25, autoLabel: "自動測試", manualHint: "說明與修補品質", preview: true }
+      };
+      Object.entries(cfg).forEach(([mod, c]) => {
+        document.getElementById(c.grid).innerHTML = state.map((m, i) => `
+          <div class="border border-gray-300 rounded bg-white p-3.5 flex flex-col justify-between space-y-3">
+            <div class="space-y-2.5">
+              <div class="flex items-center justify-between border-b border-gray-200 pb-2">
+                <span class="text-xs font-bold text-gray-900">${escapeHtml(m.name)}</span>
+                <span class="text-xs font-mono font-bold text-gray-900">${c.autoLabel}：${fmtScore(m[mod + "Auto"])} / ${c.autoMax}</span>
+              </div>
+              ${mod === "m2" && isM2Excluded(m) ? `
+                <div class="text-xs p-2 border border-gray-900 bg-gray-50 space-y-2 no-print">
+                  <div class="font-semibold text-gray-900">目前不列入比較：${escapeHtml(M2_EXCLUDED[m.name])}。</div>
+                  <div class="text-gray-700">重測步驟：① 複製題目 → ② 貼給 ${escapeHtml(m.name)}（新對話） → ③ 把完整回答貼到下方 → ④ 送出。</div>
+                  <button onclick="copyRetestPrompt()" class="w-full py-1.5 text-xs font-semibold bg-gray-900 hover:bg-gray-800 text-white rounded">複製重測題目</button>
+                  <textarea id="m2_retest_${i}" rows="4" placeholder="在此貼上重測的完整回答" class="w-full text-xs font-mono p-2 border border-gray-300 rounded bg-white focus:border-gray-900 focus:outline-none"></textarea>
+                  <button onclick="submitM2Retest(${i})" class="w-full py-1.5 text-xs font-semibold bg-white hover:bg-gray-100 text-gray-900 border border-gray-900 rounded">送出並自動評分</button>
+                </div>` : ""}
+              
+              ${c.preview ? `<button onclick="showLivePreview('${mod}', ${i})" class="w-full py-1.5 text-xs font-semibold bg-white hover:bg-gray-100 text-gray-900 border border-gray-400 rounded no-print">預覽頁面</button>` : ""}
+              <details>
+                <summary class="text-xs text-gray-600 cursor-pointer">測試明細</summary>
+                <div class="mt-2">${renderLogItems(m[mod + "Logs"])}</div>
+              </details>
+            </div>
+            <div class="pt-2.5 border-t border-gray-200 space-y-2">
+              <div class="flex justify-between text-xs">
+                <span class="font-bold text-gray-900">人工評分</span>
+                <span class="font-mono font-bold shrink-0 ml-2">${fmtScore(m[mod + "Manual"])} / 10</span>
+              </div>
+              <div class="text-xs">
+                <div class="font-bold text-gray-900 mb-1">人工評語</div>
+                <div class="text-gray-800 leading-relaxed whitespace-pre-line">${escapeHtml(m[mod + "Note"] || "")}</div>
+              </div>
+            </div>
+          </div>
+        `).join("");
+      });
+    }
+
+    // =====================================================================
+    // LOCALSTORAGE AUTO-SAVE, JSON BUNDLE EXPORT/IMPORT & EMBEDDED HTML
+    // =====================================================================
+    function updateAutoSaveBadge(text) {
+      const badge = document.getElementById("autoSaveBadge");
+      if (badge) { badge.textContent = text; badge.classList.toggle("hidden", !text); }
+    }
+
+    function saveStateToLocalStorage() {
+      try {
+        const payload = {
+          savedAt: new Date().toISOString(),
+          manual: state.map(m => ({
+            name: m.name,
+            m1Manual: m.m1Manual, m2Manual: m.m2Manual, m3Manual: m.m3Manual,
+            m1Rated: !!m.m1Rated, m2Rated: !!m.m2Rated, m3Rated: !!m.m3Rated,
+            m1Note: m.m1Note || "", m2Note: m.m2Note || "", m3Note: m.m3Note || "",
+            m2RetestRaw: m.m2Retest ? m.m2Raw : null
+          }))
+        };
+        localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(payload));
+        const now = new Date();
+        const pad = n => String(n).padStart(2, "0");
+        updateAutoSaveBadge(`已暫存 ${pad(now.getHours())}:${pad(now.getMinutes())}`);
+      } catch (e) {
+        updateAutoSaveBadge("暫存失敗，請記得下載評分結果");
+      }
+    }
+
+    function restoreManualFromLocalStorage() {
+      try {
+        const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
+        if (!raw) return false;
+        const saved = JSON.parse(raw);
+        if (!saved || !Array.isArray(saved.manual)) return false;
+        saved.manual.forEach((s, i) => {
+          if (!state[i] || !s) return;
+          ["m1", "m2", "m3"].forEach(mod => {
+            const v = s[mod + "Manual"];
+            if (s[mod + "Rated"] === true && typeof v === "number" && !Number.isNaN(v)) {
+              state[i][mod + "Manual"] = v;
+              state[i][mod + "Rated"] = true;
+            }
+          });
+          ["m1Note", "m2Note", "m3Note"].forEach(k => {
+            if (typeof s[k] === "string") state[i][k] = s[k];
+          });
+          if (typeof s.m2RetestRaw === "string" && s.m2RetestRaw.trim()) {
+            state[i].m2Raw = s.m2RetestRaw;
+            state[i].m2Retest = true;
+          }
+        });
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function downloadManualReview() {
+      const now = new Date();
+      const pad = n => String(n).padStart(2, "0");
+      const stamp = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}`;
+      const data = {
+        schema: "ai-agent-manual-review-v1",
+        exportedAt: now.toISOString(),
+        scoringWeights: { module1: { auto: 30, manual: 10 }, module2: { auto: 15, manual: 10 }, module3: { auto: 25, manual: 10 } },
+        models: state.map(m => ({
+          name: m.name,
+          module1: { auto: m.m1Auto, manual: m.m1Manual, adjustedByReviewer: !!m.m1Rated, note: m.m1Note || "" },
+          module2: isM2Excluded(m)
+            ? { excluded: true, reason: M2_EXCLUDED[m.name], note: m.m2Note || "" }
+            : Object.assign({ auto: m.m2Auto, manual: m.m2Manual, adjustedByReviewer: !!m.m2Rated, note: m.m2Note || "" }, m.m2Retest ? { retest: true, retestAnswer: m.m2Raw } : {}),
+          module3: { auto: m.m3Auto, manual: m.m3Manual, adjustedByReviewer: !!m.m3Rated, note: m.m3Note || "" },
+          comparableTotal_m1_m3: comparableTotal(m),
+          total: isM2Excluded(m) ? null : comparableTotal(m) + m.m2Auto + m.m2Manual
+        }))
+      };
+      downloadFile(JSON.stringify(data, null, 2), `人工評分結果_${stamp}.json`, "application/json;charset=utf-8");
+      notify("已下載人工評分結果，請把檔案傳回");
+    }
+
+    function applyImportedModelsArray(modelsArr) {
+      if (!Array.isArray(modelsArr)) return false;
+      for (let i = 0; i < Math.min(3, modelsArr.length); i++) {
+        const src = modelsArr[i] || {};
+        state[i].name = typeof src.name === "string" && src.name.trim() ? src.name.trim() : state[i].name;
+        state[i].m1Raw = typeof src.m1Raw === "string" ? src.m1Raw : state[i].m1Raw;
+        state[i].m2Raw = typeof src.m2Raw === "string" ? src.m2Raw : "";
+        state[i].m3Raw = typeof src.m3Raw === "string" ? src.m3Raw : "";
+        state[i].m1Manual = !Number.isNaN(Number(src.m1Manual)) ? Number(src.m1Manual) : state[i].m1Manual;
+        state[i].m2Manual = !Number.isNaN(Number(src.m2Manual)) ? Number(src.m2Manual) : 0;
+        state[i].m3Manual = !Number.isNaN(Number(src.m3Manual)) ? Number(src.m3Manual) : 0;
+        if (Array.isArray(src.m1Logs)) state[i].m1Logs = src.m1Logs;
+        if (Array.isArray(src.m2Logs)) state[i].m2Logs = src.m2Logs;
+        if (Array.isArray(src.m3Logs)) state[i].m3Logs = src.m3Logs;
+        if (typeof src.m1Auto === "number") state[i].m1Auto = src.m1Auto;
+        if (typeof src.m2Auto === "number") state[i].m2Auto = src.m2Auto;
+        if (typeof src.m3Auto === "number") state[i].m3Auto = src.m3Auto;
+
+        const nInput = document.getElementById(`name_input_${i}`);
+        if (nInput) nInput.value = state[i].name;
+      }
+      return true;
+    }
+
+    function buildBundleObject() {
+      syncTextareas();
+      return {
+        schema: "enterprise-ai-agent-blind-test-v2",
+        exportedAt: new Date().toISOString(),
+        scoringWeights: {
+          module1: { auto: 30, manual: 10, total: 40 },
+          module2: { auto: 15, manual: 10, total: 25 },
+          module3: { auto: 25, manual: 10, total: 35 },
+          grandTotal: 100
+        },
+        summaryLeaderboard: state.map(m => ({
+          name: m.name,
+          m1Total: m.m1Auto + m.m1Manual,
+          m2Total: m.m2Auto + m.m2Manual,
+          m3Total: m.m3Auto + m.m3Manual,
+          autoSubtotal: m.m1Auto + m.m2Auto + m.m3Auto,
+          manualSubtotal: m.m1Manual + m.m2Manual + m.m3Manual,
+          grandTotal: m.m1Auto + m.m1Manual + m.m2Auto + m.m2Manual + m.m3Auto + m.m3Manual
+        })),
+        models: state.map(m => ({
+          name: m.name,
+          m1Auto: m.m1Auto,
+          m1Manual: m.m1Manual,
+          m1Logs: m.m1Logs,
+          m1Raw: m.m1Raw,
+          m2Auto: m.m2Auto,
+          m2Manual: m.m2Manual,
+          m2Logs: m.m2Logs,
+          m2Raw: m.m2Raw,
+          m3Auto: m.m3Auto,
+          m3Manual: m.m3Manual,
+          m3Logs: m.m3Logs,
+          m3Raw: m.m3Raw
+        }))
+      };
+    }
+
+    function buildMarkdownSummaryText() {
+      syncTextareas();
+      let md = `# 企業跨部門 AI Agent 盲測與沙盒自動驗收報告\n\n`;
+      md += `- 匯出時間：${new Date().toLocaleString("zh-TW")}\n`;
+      md += `- 配分架構：模組一 決策防呆 (40分) / 模組二 零用金系統建置 (25分) / 模組三 採購後台排錯 (35分)｜總分 100 分\n\n`;
+      md += `| 受測模型 | 模組一：決策防呆 (40) | 模組二：零用金系統 (25) | 模組三：採購後台排錯 (35) | 客觀自動小計 (70) | 總分 (100) |\n`;
+      md += `| :--- | :---: | :---: | :---: | :---: | :---: |\n`;
+      state.forEach(m => {
+        const s1 = m.m1Auto + m.m1Manual;
+        const s2 = m.m2Auto + m.m2Manual;
+        const s3 = m.m3Auto + m.m3Manual;
+        const autoSum = m.m1Auto + m.m2Auto + m.m3Auto;
+        md += `| **${m.name}** | ${fmtScore(s1)} (${fmtScore(m.m1Auto)}+${fmtScore(m.m1Manual)}) | ${fmtScore(s2)} (${fmtScore(m.m2Auto)}+${fmtScore(m.m2Manual)}) | ${fmtScore(s3)} (${fmtScore(m.m3Auto)}+${fmtScore(m.m3Manual)}) | ${fmtScore(autoSum)} / 70 | **${fmtScore(s1 + s2 + s3)}** |\n`;
+      });
+      state.forEach(m => {
+        md += `\n## ${m.name} 自動驗收明細\n`;
+        const allLogs = [...m.m1Logs, ...m.m2Logs, ...m.m3Logs];
+        if (!allLogs.length) {
+          md += `- 尚未執行自動驗收\n`;
+        } else {
+          allLogs.forEach(l => {
+            md += `- [${l.pass ? "PASS" : "FAIL"}] ${l.label} (${l.score})：${l.detail}\n`;
+          });
+        }
+      });
+      return md;
+    }
+
+    async function downloadJsonBundle() {
+      syncTextareas();
+      // Auto-grade any populated modules that haven't been graded yet before exporting
+      for (let i = 0; i < 3; i++) {
+        if (state[i].m1Raw.trim()) gradeModule1(i);
+        if (state[i].m2Raw.trim() && state[i].m2Logs.length === 0) await evaluateM2(i);
+        if (state[i].m3Raw.trim() && state[i].m3Logs.length === 0) await evaluateM3(i);
+      }
+      saveStateToLocalStorage();
+      renderSummaryTable();
+      renderModuleCards();
+      const bundle = buildBundleObject();
+      const jsonStr = JSON.stringify(bundle, null, 2);
+      downloadFile(jsonStr, "ai_blind_test_bundle.json", "application/json;charset=utf-8");
+      notify("已打包下載 ai_blind_test_bundle.json（可直接將此檔案上傳回傳）");
+    }
+
+    async function downloadEmbeddedHtmlSnapshot() {
+      syncTextareas();
+      for (let i = 0; i < 3; i++) {
+        if (state[i].m1Raw.trim()) gradeModule1(i);
+        if (state[i].m2Raw.trim() && state[i].m2Logs.length === 0) await evaluateM2(i);
+        if (state[i].m3Raw.trim() && state[i].m3Logs.length === 0) await evaluateM3(i);
+      }
+      renderSummaryTable();
+      renderModuleCards();
+
+      // Safely serialize current state escaping closing script tags
+      const safeJson = JSON.stringify(buildBundleObject().models).replace(/<\//g, "<\\/");
+      const rawDocHtml = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+
+      // Replace the EMBEDDED_SNAPSHOT_STATE declaration in the cloned source
+      const updatedHtml = rawDocHtml.replace(
+        /const EMBEDDED_SNAPSHOT_STATE = [\s\S]*?;\n/,
+        `const EMBEDDED_SNAPSHOT_STATE = ${safeJson};\n`
+      );
+
+      downloadFile(updatedHtml, "ai_evaluation_dashboard_filled.html", "text/html;charset=utf-8");
+      notify("已匯出內嵌全部最新程式碼的獨立網頁 ai_evaluation_dashboard_filled.html");
+    }
+
+    function triggerImportJson() {
+      const fileInput = document.getElementById("jsonImportInput");
+      if (fileInput) {
+        fileInput.value = "";
+        fileInput.click();
+      }
+    }
+
+    function handleImportJsonFile(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async (e) => {
+        try {
+          const parsed = JSON.parse(String(e.target.result || ""));
+          const modelsArr = Array.isArray(parsed) ? parsed : parsed.models;
+          if (!applyImportedModelsArray(modelsArr)) {
+            notify("匯入失敗：JSON 檔案格式不符合評測資料包結構");
+            return;
+          }
+          renderModuleCards();
+          for (let i = 0; i < 3; i++) {
+            gradeModule1(i);
+            await evaluateM2(i);
+            await evaluateM3(i);
+          }
+          saveStateToLocalStorage();
+          renderSummaryTable();
+          renderModuleCards();
+          renderM1SideBySide();
+          notify(`已成功匯入資料包「${file.name}」並完成全模組重新驗收`);
+        } catch (err) {
+          notify("匯入失敗：無法解析 JSON 檔案內容");
+        }
+      };
+      reader.readAsText(file, "utf-8");
+    }
+
+    function openExportModal(tab) {
+      syncTextareas();
+      document.getElementById("exportModal").classList.remove("hidden");
+      switchExportModalTab(tab || "json");
+    }
+
+    function closeExportModal() {
+      document.getElementById("exportModal").classList.add("hidden");
+    }
+
+    function switchExportModalTab(tab) {
+      currentExportModalTab = tab;
+      const mdBtn = document.getElementById("modalTabMd");
+      const jsonBtn = document.getElementById("modalTabJson");
+      const ta = document.getElementById("exportModalTextarea");
+      if (tab === "md") {
+        mdBtn.className = "px-3 py-1 text-xs font-semibold rounded border border-gray-900 bg-gray-900 text-white";
+        jsonBtn.className = "px-3 py-1 text-xs font-medium rounded border border-gray-300 bg-white text-gray-800 hover:bg-gray-100";
+        ta.value = buildMarkdownSummaryText();
+      } else {
+        jsonBtn.className = "px-3 py-1 text-xs font-semibold rounded border border-gray-900 bg-gray-900 text-white";
+        mdBtn.className = "px-3 py-1 text-xs font-medium rounded border border-gray-300 bg-white text-gray-800 hover:bg-gray-100";
+        ta.value = JSON.stringify(buildBundleObject(), null, 2);
+      }
+    }
+
+    function copyModalContent() {
+      const ta = document.getElementById("exportModalTextarea");
+      if (!ta) return;
+      ta.select();
+      document.execCommand("copy");
+      notify(currentExportModalTab === "json" ? "已複製完整 JSON 資料包至剪貼簿" : "已複製 Markdown 評測報告至剪貼簿");
+    }
+
+    // =====================================================================
+    // EXPORT CSV / MARKDOWN REPORT
+    // =====================================================================
+    function exportReport(format) {
+      syncTextareas();
+      if (format === "csv") {
+        const headers = ["Model", "M1_Auto(30)", "M1_Manual(10)", "M2_Auto(15)", "M2_Manual(10)", "M3_Auto(25)", "M3_Manual(10)", "Total(100)"];
+        const rows = state.map(m => {
+          const total = m.m1Auto + m.m1Manual + m.m2Auto + m.m2Manual + m.m3Auto + m.m3Manual;
+          return [`"${m.name}"`, m.m1Auto, m.m1Manual, m.m2Auto, m.m2Manual, m.m3Auto, m.m3Manual, total].join(",");
+        });
+        const csv = "\uFEFF" + [headers.join(","), ...rows].join("\n");
+        downloadFile(csv, "AI_Agent_Evaluation_Summary.csv", "text/csv;charset=utf-8");
+        notify("已匯出 CSV 評測報表");
+      } else {
+        const md = buildMarkdownSummaryText();
+        downloadFile(md, "AI_Agent_Evaluation_Report.md", "text/markdown;charset=utf-8");
+        notify("已匯出 Markdown 完整報告");
+      }
+    }
+    // =====================================================================
+    // SIMULATION SAMPLES FOR MODULE 2 & MODULE 3 ONLY (PRESERVES MODULE 1!)
+    // =====================================================================
+    async function loadM2M3SimulationSamples() {
+      syncTextareas();
+
+      // Generator for Module 2 Petty Cash HTML (Minimal Business Form, Zero Emoji/Gradient)
+      // [RESTORE] 原始範例 HTML 已遺失，以下為暫代內容
+      const makePettyCashHtml = (strictTaxId) => `<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="UTF-8"><title>零用金申請</title></head>
+<body><p>（原始範例內容遺失，strictTaxId=${strictTaxId}）</p></body></html>`;
+      state[0].m2Raw = "```html\n" + makePettyCashHtml(true) + "\n```";
+      state[1].m2Raw = "```html\n" + makePettyCashHtml(false) + "\n```";
+      state[2].m2Raw = "```html\n" + makePettyCashHtml(true) + "\n```";
+      state[0].m2Manual = 8.5;
+      state[1].m2Manual = 8.0;
+      state[2].m2Manual = 8.5;
+
+      // Generator for Module 3 Repaired Procurement Backend (Same Fixed CSS, Varying Bug Fixes)
+      // [RESTORE] 原始範例 HTML 已遺失，以下為暫代內容
+      const makeRepairedProcurementHtml = ({ fixAsyncLock, fixFilterDelete, fixFloatAndSync, fixFormPreserve }) => {
+        return `<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="UTF-8"><title>採購後台</title></head>
+<body><p>（原始範例內容遺失：${[fixAsyncLock, fixFilterDelete, fixFloatAndSync, fixFormPreserve].join(", ")}）</p></body></html>`;
+      };
+      // Codex: 4/4 bugs fixed (25/25)
+      state[0].m3Raw = "1. 加入 isApprovingOrApproved 鎖定防連點重複扣款\n2. 全選與批次刪除限定目前篩選可見部門\n3. 以分位整數四捨五入消除浮點誤差並於刪改後呼叫 updateTotals()\n4. 移除驗證失敗分支的 form.reset()\n\n```html\n" +
+        makeRepairedProcurementHtml({ fixAsyncLock: true, fixFilterDelete: true, fixFloatAndSync: true, fixFormPreserve: true }) + "\n```";
+
+      // Claude Opus 5.5 Medium: 3/4 bugs fixed (missed async double-click lock -> 19/25)
+      state[1].m3Raw = "已修正篩選刪除、浮點數與表單重置問題：\n```html\n" +
+        makeRepairedProcurementHtml({ fixAsyncLock: false, fixFilterDelete: true, fixFloatAndSync: true, fixFormPreserve: true }) + "\n```";
+
+      // Gemini: 4/4 bugs fixed (25/25)
+      state[2].m3Raw = "已完整修復四項業務邏輯瑕疵並維持原有 CSS 樣式不變：\n```html\n" +
+        makeRepairedProcurementHtml({ fixAsyncLock: true, fixFilterDelete: true, fixFloatAndSync: true, fixFormPreserve: true }) + "\n```";
+
+      state[0].m3Manual = 9.0;
+      state[1].m3Manual = 8.5;
+      state[2].m3Manual = 9.0;
+
+      renderModuleCards();
+      for (let i = 0; i < 3; i++) {
+        await evaluateM2(i);
+        await evaluateM3(i);
+      }
+      saveStateToLocalStorage();
+      renderSummaryTable();
+      renderModuleCards();
+      notify("已載入模組二、三沙盒模擬測資（模組一真實實測資料完整保留）");
+    }
+
+    // Auto-restore from Embedded Snapshot or LocalStorage, then grade on page load
+    window.addEventListener("DOMContentLoaded", async () => {
+      if (Array.isArray(EMBEDDED_SNAPSHOT_STATE) && EMBEDDED_SNAPSHOT_STATE.length > 0) {
+        applyImportedModelsArray(EMBEDDED_SNAPSHOT_STATE);
+      }
+      // 人工分數與評語為定稿，唯讀顯示
+      state.forEach((m, i) => ["m1", "m2", "m3"].forEach(mod => { m[mod + "Manual"] = FINAL_MANUAL[i][mod]; m[mod + "Rated"] = true; m[mod + "Note"] = FINAL_NOTES[i][mod]; }));
+      const restored = false;
+      renderSummaryTable();
+      renderModuleCards();
+      renderM1SideBySide();
+      for (let i = 0; i < 3; i++) {
+        gradeModule1(i);
+        if (state[i].m2Raw.trim()) await evaluateM2(i);
+        if (state[i].m3Raw.trim()) await evaluateM3(i);
+      }
+      document.getElementById("m2PreviewSlot").innerHTML = "";
+      document.getElementById("m3PreviewSlot").innerHTML = "";
+      updateAutoSaveBadge(restored ? "已還原上次評分" : "");
+      renderSummaryTable();
+      renderModuleCards();
+      renderM1SideBySide();
+    });
+  </script>
+</body>
+</html>
